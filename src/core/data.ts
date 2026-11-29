@@ -34,7 +34,7 @@ export const PERSONAL_INFO = {
   degree: "Honours Bachelor of Science in Computer Science",
   gpa: "3.97 / 4.3",
   academicStanding: "4× President's List (2023–25) · Dean's List (Fall 2025)",
-  availability: "Seeking 2026–27 SWE / AI Co-op",
+  availability: "Seeking Full-Time New Grad Roles · Starting April / May 2027",
   graduation: "April 2027",
   email: "vedmpatel2005@gmail.com",
   phone: "+1 (647) 771-7973",
@@ -471,8 +471,8 @@ export const VERIFIED_COURSEWORK: CourseItem[] = [
   { code: "CSCI 2000U", name: "Scientific Data Analysis", grade: "A+", term: "Fall 2024", highlight: true },
   { code: "CSCI 3090U", name: "Computer Graphics & Visualization", grade: "A", term: "Fall 2025" },
   { code: "CSCI 3070U", name: "Analysis & Design of Algorithms", grade: "A-", term: "Fall 2025" },
-  { code: "CSCI 3060U", name: "Software Quality Assurance", grade: "Winter 2026", term: "Winter 2026" },
-  { code: "CSCI 3230U", name: "Web Development", grade: "Winter 2026", term: "Winter 2026" },
+  { code: "CSCI 3060U", name: "Software Quality Assurance", grade: "In Progress", term: "Winter 2026" },
+  { code: "CSCI 3230U", name: "Web Development", grade: "In Progress", term: "Winter 2026" },
   { code: "CSCI 3030U", name: "Database Systems & Concepts", grade: "B", term: "Fall 2025" },
 ];
 

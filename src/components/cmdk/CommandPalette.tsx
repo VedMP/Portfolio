@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * @file CommandPalette.tsx
+ * @description Keyboard-first command palette (⌘K / Ctrl+K / /) providing quick
+ * section jumps, auto-expanding project navigation, theme/accessibility toggles,
+ * trigger focus restoration, IME-safe Enter handling, and an explicit close control.
+ */
+
 import { useState, useEffect, useRef } from "react";
 import {
   Search,
@@ -15,15 +22,18 @@ import {
   Share2,
   Cpu,
   Home,
+  User,
+  Accessibility,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { PERSONAL_INFO, PROJECTS } from "@/core/data";
 import { useToast } from "@/components/ui/Toast";
+import { useAccessibility } from "@/components/providers/AccessibilityProvider";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 
 interface CommandItem {
   id: string;
-  category: "Navigation" | "Projects" | "Actions" | "Links";
+  category: "Navigation" | "Projects" | "Actions" | "Accessibility" | "Links";
   label: string;
   detail?: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -42,15 +52,24 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const { toast } = useToast();
+  const {
+    highContrast,
+    largeText,
+    reducedMotion,
+    toggleHighContrast,
+    toggleLargeText,
+    toggleReducedMotion,
+  } = useAccessibility();
 
   const scrollToSection = (id: string) => {
     onClose();
     setTimeout(() => {
       const el = document.getElementById(id);
       if (el) el.scrollIntoView({ behavior: "smooth" });
-    }, 50);
+    }, 30);
   };
 
   const commands: CommandItem[] = [
@@ -63,20 +82,20 @@ export default function CommandPalette({
       action: () => scrollToSection("overview"),
     },
     {
+      id: "nav-projects",
+      category: "Navigation",
+      label: "Jump to Engineering Case Studies",
+      detail: "#projects",
+      icon: Code2,
+      action: () => scrollToSection("projects"),
+    },
+    {
       id: "nav-arch",
       category: "Navigation",
       label: "Jump to Systems Architecture",
       detail: "#architecture",
       icon: Layers,
       action: () => scrollToSection("architecture"),
-    },
-    {
-      id: "nav-projects",
-      category: "Navigation",
-      label: "Jump to Selected Projects",
-      detail: "#projects",
-      icon: Code2,
-      action: () => scrollToSection("projects"),
     },
     {
       id: "nav-exp",
@@ -89,10 +108,18 @@ export default function CommandPalette({
     {
       id: "nav-skills",
       category: "Navigation",
-      label: "Jump to Stack & Coursework",
+      label: "Jump to Coursework & Stack",
       detail: "#skills",
       icon: Cpu,
       action: () => scrollToSection("skills"),
+    },
+    {
+      id: "nav-about",
+      category: "Navigation",
+      label: "Jump to About & Background",
+      detail: "#about",
+      icon: User,
+      action: () => scrollToSection("about"),
     },
     {
       id: "nav-contact",
@@ -139,7 +166,7 @@ export default function CommandPalette({
       detail: "Ved_Patel_Resume.pdf",
       icon: FileText,
       action: () => {
-        window.open(PERSONAL_INFO.resumePath, "_blank");
+        window.open(PERSONAL_INFO.resumePath, "_blank", "noopener,noreferrer");
         onClose();
       },
     },
@@ -150,7 +177,7 @@ export default function CommandPalette({
       detail: `${PERSONAL_INFO.gpa} GPA · Ontario Tech`,
       icon: FileText,
       action: () => {
-        window.open(PERSONAL_INFO.transcriptPath, "_blank");
+        window.open(PERSONAL_INFO.transcriptPath, "_blank", "noopener,noreferrer");
         onClose();
       },
     },
@@ -162,7 +189,7 @@ export default function CommandPalette({
       icon: Printer,
       action: () => {
         onClose();
-        setTimeout(() => window.print(), 150);
+        setTimeout(() => window.print(), 100);
       },
     },
     {
@@ -184,13 +211,50 @@ export default function CommandPalette({
     {
       id: "action-theme",
       category: "Actions",
-      label: `Switch to ${resolvedTheme === "dark" ? "Warm Paper (Light)" : "Warm Obsidian (Dark)"}`,
+      label: `Switch to ${resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}`,
       detail: `Current: ${resolvedTheme || "system"}`,
       icon: resolvedTheme === "dark" ? Sun : Moon,
       action: () => {
         const next = resolvedTheme === "dark" ? "light" : "dark";
         setTheme(next);
-        toast(`Switched to ${next === "dark" ? "Warm Obsidian" : "Warm Paper"} theme`);
+        toast(`Switched to ${next} mode`);
+        onClose();
+      },
+    },
+
+    {
+      id: "a11y-contrast",
+      category: "Accessibility",
+      label: `${highContrast ? "Disable" : "Enable"} High Contrast (WCAG AAA)`,
+      detail: highContrast ? "Currently ON" : "Currently OFF",
+      icon: Accessibility,
+      action: () => {
+        toggleHighContrast();
+        toast(`High contrast ${highContrast ? "disabled" : "enabled"}`);
+        onClose();
+      },
+    },
+    {
+      id: "a11y-text",
+      category: "Accessibility",
+      label: `${largeText ? "Disable" : "Enable"} Larger Text (112.5%)`,
+      detail: largeText ? "Currently ON" : "Currently OFF",
+      icon: Accessibility,
+      action: () => {
+        toggleLargeText();
+        toast(`Larger text ${largeText ? "disabled" : "enabled"}`);
+        onClose();
+      },
+    },
+    {
+      id: "a11y-motion",
+      category: "Accessibility",
+      label: `${reducedMotion ? "Disable" : "Enable"} Reduced Motion`,
+      detail: reducedMotion ? "Currently ON" : "Currently OFF",
+      icon: Accessibility,
+      action: () => {
+        toggleReducedMotion();
+        toast(`Reduced motion ${reducedMotion ? "disabled" : "enabled"}`);
         onClose();
       },
     },
@@ -202,7 +266,7 @@ export default function CommandPalette({
       detail: "github.com/VedMP",
       icon: GithubIcon,
       action: () => {
-        window.open(PERSONAL_INFO.socials.github, "_blank");
+        window.open(PERSONAL_INFO.socials.github, "_blank", "noopener,noreferrer");
         onClose();
       },
     },
@@ -213,7 +277,7 @@ export default function CommandPalette({
       detail: "github.com/VedPatel169",
       icon: GithubIcon,
       action: () => {
-        window.open(PERSONAL_INFO.socials.githubAcademic, "_blank");
+        window.open(PERSONAL_INFO.socials.githubAcademic, "_blank", "noopener,noreferrer");
         onClose();
       },
     },
@@ -224,7 +288,7 @@ export default function CommandPalette({
       detail: "linkedin.com/in/ved-patel-cs",
       icon: LinkedinIcon,
       action: () => {
-        window.open(PERSONAL_INFO.socials.linkedin, "_blank");
+        window.open(PERSONAL_INFO.socials.linkedin, "_blank", "noopener,noreferrer");
         onClose();
       },
     },
@@ -242,7 +306,18 @@ export default function CommandPalette({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 40);
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+    } else if (previousFocusRef.current) {
+      const trigger = previousFocusRef.current;
+      previousFocusRef.current = null;
+      requestAnimationFrame(() => {
+        if (document.contains(trigger)) {
+          trigger.focus();
+        }
+      });
     }
   }, [isOpen]);
 
@@ -255,9 +330,11 @@ export default function CommandPalette({
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedIndex(
-          (prev) => (prev - 1 + filteredCommands.length) % (filteredCommands.length || 1)
+          (prev) =>
+            (prev - 1 + filteredCommands.length) % (filteredCommands.length || 1)
         );
       } else if (e.key === "Enter") {
+        if (e.isComposing) return;
         e.preventDefault();
         if (filteredCommands[selectedIndex]) {
           filteredCommands[selectedIndex].action();
@@ -279,7 +356,7 @@ export default function CommandPalette({
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/50 backdrop-blur-xs overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -287,24 +364,30 @@ export default function CommandPalette({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center px-4 py-3.5 border-b border-border gap-3">
-          <Search className="w-4 h-4 text-accent shrink-0" />
+          <Search className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
-            placeholder="Jump to a project, section, resume, or action..."
+            aria-label="Search commands"
+            placeholder="Jump to a project, section, resume, accessibility, or action…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            className="w-full bg-transparent text-sm text-foreground placeholder:text-subtle outline-none font-sans"
+            className="w-full bg-transparent text-sm text-foreground placeholder:text-subtle focus:outline-none font-sans"
           />
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-surface-subtle border border-border text-muted">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close command palette"
+            className="px-2 py-1 text-[10px] font-mono rounded bg-surface-subtle border border-border text-muted hover:text-foreground hover:border-border-strong transition-colors cursor-pointer shrink-0"
+          >
             ESC
-          </kbd>
+          </button>
         </div>
 
-        <div className="overflow-y-auto p-1.5 space-y-0.5">
+        <div className="overflow-y-auto p-1.5 space-y-0.5 overscroll-contain">
           {filteredCommands.length === 0 ? (
             <div className="py-8 text-center text-xs font-mono text-subtle">
               No matching commands.
@@ -333,7 +416,7 @@ export default function CommandPalette({
                           : "bg-surface-subtle text-subtle"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold font-sans truncate text-foreground">

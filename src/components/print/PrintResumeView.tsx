@@ -1,3 +1,9 @@
+/**
+ * @file PrintResumeView.tsx
+ * @description ATS-optimized, monochrome single-page resume rendered strictly under
+ * @media print (.print-only), sourced directly from verified core/data.ts records.
+ */
+
 import {
   PERSONAL_INFO,
   PROJECTS,

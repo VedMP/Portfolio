@@ -1,204 +1,260 @@
 "use client";
 
+/**
+ * @file Hero.tsx
+ * @description Above-the-fold Technical Monograph dossier combining identity, Spring 2027
+ * New Grad availability, primary recruiter actions, and a framed Engineering & Academic
+ * Specification ledger with direct deep links to verified coursework and project proofs.
+ */
+
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Sparkles, ChevronDown, ChevronUp, FileText } from "lucide-react";
+import { ArrowUpRight, Copy, Check, FileText, Search } from "lucide-react";
+import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { PERSONAL_INFO } from "@/core/data";
+import { useToast } from "@/components/ui/Toast";
+
+const SUMMARY_METRICS = [
+  { label: "Cumulative GPA", value: "3.97 / 4.30", detail: "75 credits" },
+  { label: "Systems Core", value: "6× A+", detail: "OS · Arch · DSA" },
+  { label: "New Grad Start", value: "Apr 2027", detail: "Full-Time SWE" },
+];
+
+const SPEC_ROWS = [
+  {
+    label: "Academic Standing",
+    value: "4× President's List · Dean's List",
+    detail: "Ontario Tech University · Honours B.Sc. CS",
+    href: "#skills",
+  },
+  {
+    label: "Core Systems (A+)",
+    value: "Systems Prog. · Architecture · DSA",
+    detail: "CSCI 3310U · 2050U · 2010U · 2040U · 2020U · 2000U",
+    href: "#skills",
+  },
+  {
+    label: "Applied AI Stack",
+    value: "IBM watsonx.ai · ChromaDB · LangChain",
+    detail: "Grounded RAG + 2-Agent Teacher–TA Verification",
+    href: "#project-smart-document-assistant",
+    projectId: "smart-document-assistant",
+  },
+  {
+    label: "Systems & Edge",
+    value: "C++17/20 · Python Flask · Next.js 16",
+    detail: "Contiguous Memory Layout · Cloudflare V8 Isolates",
+    href: "#project-ea-sports-simulation",
+    projectId: "ea-sports-simulation",
+  },
+  {
+    label: "Certification",
+    value: "IBM Generative AI Engineering (2026)",
+    detail: "Capstone: Smart Document Assistant (Granite + Slate)",
+    href: "#experience",
+  },
+];
 
 export default function Hero() {
-  const [briefOpen, setBriefOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PERSONAL_INFO.email);
+      setCopied(true);
+      toast("Email copied to clipboard");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast("Could not copy email", "error");
+    }
+  };
+
+  const handleSpecLinkClick = (projectId?: string) => {
+    if (projectId) {
+      window.dispatchEvent(
+        new CustomEvent("portfolio:select-project", { detail: { projectId } })
+      );
+    }
+  };
 
   return (
     <section
       id="overview"
-      className="pb-12 sm:pb-14 border-b border-border scroll-mt-8"
+      tabIndex={-1}
+      className="pb-12 sm:pb-16 border-b border-border scroll-mt-20 focus:outline-none"
     >
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-6"
-      >
-        {/* Eyebrow */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.11em] text-accent font-semibold">
-          <span>{PERSONAL_INFO.institution} · Honours CS</span>
-          <span className="text-border-strong" aria-hidden="true">/</span>
-          <span className="text-muted font-medium">Class of {PERSONAL_INFO.graduation}</span>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left 7 Columns: Identity, Thesis, and Primary Recruiter Actions */}
+        <div className="lg:col-span-7 space-y-6">
+          <p className="text-xs sm:text-[13px] text-muted">
+            {PERSONAL_INFO.institution} · {PERSONAL_INFO.degree} · Class of{" "}
+            {PERSONAL_INFO.graduation}
+          </p>
 
-        {/* Editorial Headline */}
-        <h1 className="font-serif text-[2.45rem] sm:text-[3.25rem] xl:text-[3.75rem] leading-[1.03] tracking-[-0.015em] text-foreground max-w-[21ch] font-normal">
-          Grounded AI pipelines, multi-agent verification, and{" "}
-          <em className="italic text-muted">systems rigor.</em>
-        </h1>
+          <div className="space-y-2">
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.025em] leading-[1.08] text-foreground">
+              {PERSONAL_INFO.name}
+            </h1>
+            <p className="text-base sm:text-lg font-medium text-accent">
+              {PERSONAL_INFO.availability}
+            </p>
+          </div>
 
-        {/* Concise Human Engineering Bio */}
-        <p className="text-[15px] sm:text-base text-muted leading-relaxed max-w-[64ch]">
-          {PERSONAL_INFO.bioDetail}
-        </p>
+          <div className="space-y-3.5 max-w-[65ch]">
+            <p className="text-base sm:text-[17px] text-foreground leading-relaxed">
+              {PERSONAL_INFO.subheadline}
+            </p>
+            <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
+              {PERSONAL_INFO.bioDetail}
+            </p>
+          </div>
 
-        {/* Action Strip (30-Second Recruiter Brief + Quick Mobile Links) */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={() => setBriefOpen((prev) => !prev)}
-            aria-expanded={briefOpen}
-            aria-controls="recruiter-brief-drawer"
-            className="btn-tactile px-3.5 py-2 text-xs font-mono"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-accent" />
-            <span>
-              {briefOpen ? "Hide 30-Second Recruiter Brief" : "30-Second Recruiter Brief"}
-            </span>
-            {briefOpen ? (
-              <ChevronUp className="w-3.5 h-3.5 text-subtle" />
-            ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-subtle" />
-            )}
-          </button>
-
-          <a
-            href={PERSONAL_INFO.resumePath}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="lg:hidden btn-tactile-accent px-3.5 py-2 text-xs font-mono"
-          >
-            <span>Resume PDF</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
-
-          <a
-            href={PERSONAL_INFO.transcriptPath}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="lg:hidden btn-tactile px-3.5 py-2 text-xs font-mono"
-          >
-            <FileText className="w-3.5 h-3.5 text-subtle" />
-            <span>Transcript</span>
-          </a>
-
-          <a
-            href="#projects"
-            className="px-3 py-2 text-xs font-mono text-muted hover:text-foreground transition-colors inline-flex items-center gap-1"
-          >
-            <span>Explore 4 builds ↓</span>
-          </a>
-        </div>
-
-        {/* Collapsible 30-Second Recruiter Brief (from Tournament D4) */}
-        <AnimatePresence initial={false}>
-          {briefOpen && (
-            <motion.div
-              id="recruiter-brief-drawer"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="overflow-hidden"
+          {/* Primary Recruiter Action Bar */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <a
+              href={PERSONAL_INFO.resumePath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary px-4 py-2 text-xs sm:text-[13px]"
             >
-              <div className="p-5 rounded-xl bg-surface border border-border-strong border-l-[3px] border-l-accent grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
-                <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-accent font-semibold">
-                    Target Roles &amp; Timing
-                  </div>
-                  <p className="text-foreground font-medium leading-relaxed">
-                    2026–2027 Software Engineering, Backend, Systems, or Applied AI Internships / Co-op.
-                  </p>
-                  <p className="font-mono text-[11px] text-subtle">
-                    {PERSONAL_INFO.shortLocation} · Hybrid / Remote
-                  </p>
-                </div>
+              <span>Resume (PDF)</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
 
-                <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-accent font-semibold">
-                    Verified Academic Signal
-                  </div>
-                  <p className="text-foreground font-medium leading-relaxed">
-                    {PERSONAL_INFO.gpa} GPA across 75 credits. A+ in Systems Programming, Data Structures, Computer Architecture &amp; Software Design.
-                  </p>
-                  <p className="font-mono text-[11px] text-subtle">
-                    IBM Generative AI Engineering Cert. (2026)
-                  </p>
-                </div>
+            <a
+              href={PERSONAL_INFO.transcriptPath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary px-3.5 py-2 text-xs sm:text-[13px]"
+            >
+              <FileText className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              <span>Transcript ({PERSONAL_INFO.gpa} GPA)</span>
+            </a>
 
-                <div className="space-y-2">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-accent font-semibold">
-                    Fastest Verification Links
-                  </div>
-                  <div className="flex flex-col gap-1.5 font-mono text-[11px]">
-                    <a
-                      href={PERSONAL_INFO.resumePath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="human-link text-foreground inline-flex items-center gap-1 w-fit"
-                    >
-                      <span>Official Resume (PDF)</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </a>
-                    <a
-                      href={PERSONAL_INFO.transcriptPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="human-link text-foreground inline-flex items-center gap-1 w-fit"
-                    >
-                      <span>Unofficial Transcript ({PERSONAL_INFO.gpa})</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </a>
-                    <a
-                      href={PERSONAL_INFO.socials.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="human-link text-foreground inline-flex items-center gap-1 w-fit"
-                    >
-                      <span>github.com/VedMP</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            <button
+              type="button"
+              onClick={copyEmail}
+              className="btn-secondary px-3.5 py-2 text-xs sm:text-[13px]"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              )}
+              <span>{copied ? "Copied Email" : "Copy Email"}</span>
+            </button>
 
-        {/* Grounded 3-Column Proof Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <div className="p-4 rounded-xl bg-surface border border-border flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-accent font-semibold">
-              Academic Standing
-            </span>
-            <span className="font-serif text-[1.6rem] leading-tight text-foreground">
-              {PERSONAL_INFO.gpa} GPA
-            </span>
-            <span className="text-xs text-muted">
-              4× President&apos;s List · A+ Systems Prog. &amp; Arch.
-            </span>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("portfolio:open-command"))
+              }
+              className="btn-secondary px-3 py-2 text-xs sm:text-[13px]"
+            >
+              <Search className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              <span>Quick Jump</span>
+              <kbd className="font-mono text-[10px] px-1 rounded bg-surface-subtle border border-border text-subtle">
+                ⌘K
+              </kbd>
+            </button>
           </div>
 
-          <div className="p-4 rounded-xl bg-surface border border-border flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-accent font-semibold">
-              Applied AI Builds
-            </span>
-            <span className="font-serif text-[1.6rem] leading-tight text-foreground">
-              IBM RAG · 18-Lang
-            </span>
-            <span className="text-xs text-muted">
-              watsonx Granite + HackHive 36h Multi-Agent
-            </span>
-          </div>
-
-          <div className="p-4 rounded-xl bg-surface border border-border flex flex-col gap-1">
-            <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-accent font-semibold">
-              Low-Level &amp; Edge
-            </span>
-            <span className="font-serif text-[1.6rem] leading-tight text-foreground">
-              C++ &amp; Cloudflare
-            </span>
-            <span className="text-xs text-muted">
-              EA Sports Memory Opt. · V8 Edge Functions
-            </span>
+          {/* Direct Profile Links */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-muted">
+            <a
+              href={PERSONAL_INFO.socials.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="human-link inline-flex items-center gap-1.5 font-medium text-foreground"
+            >
+              <GithubIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>GitHub (@VedMP)</span>
+              <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+            </a>
+            <a
+              href={PERSONAL_INFO.socials.githubAcademic}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="human-link inline-flex items-center gap-1.5"
+            >
+              <GithubIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Academic (@VedPatel169)</span>
+              <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+            </a>
+            <a
+              href={PERSONAL_INFO.socials.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="human-link inline-flex items-center gap-1.5 font-medium text-foreground"
+            >
+              <LinkedinIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>LinkedIn</span>
+              <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+            </a>
+            <a
+              href="#projects"
+              className="inline-flex items-center gap-1 text-accent hover:underline font-medium"
+            >
+              <span>Inspect 4 builds ↓</span>
+            </a>
           </div>
         </div>
-      </motion.div>
+
+        {/* Right 5 Columns: Technical Monograph Specification Ledger */}
+        <aside
+          aria-label="At-a-glance engineering specifications"
+          className="lg:col-span-5 rounded-xl border border-border bg-surface overflow-hidden"
+        >
+          <div className="px-4 py-2.5 border-b border-border bg-surface-subtle flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground">
+              Engineering &amp; Academic Specification
+            </span>
+            <span className="font-mono text-[11px] text-accent tabular-nums">
+              {PERSONAL_INFO.shortLocation}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-border border-b border-border bg-background/50 tabular-nums">
+            {SUMMARY_METRICS.map((m) => (
+              <div key={m.label} className="px-3 py-2.5 space-y-0.5">
+                <div className="text-[11px] text-subtle truncate">{m.label}</div>
+                <div className="font-mono text-xs sm:text-[13px] font-semibold text-foreground truncate">
+                  {m.value}
+                </div>
+                <div className="text-[10px] text-muted truncate">{m.detail}</div>
+              </div>
+            ))}
+          </div>
+
+          <dl className="divide-y divide-border text-xs">
+            {SPEC_ROWS.map((row) => (
+              <div key={row.label}>
+                <a
+                  href={row.href}
+                  onClick={() => handleSpecLinkClick(row.projectId)}
+                  className="group block px-4 py-3 hover:bg-surface-subtle/60 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[11px] font-medium text-subtle">
+                      {row.label}
+                    </dt>
+                    <ArrowUpRight
+                      className="w-3 h-3 text-subtle opacity-70 group-hover:text-accent group-hover:opacity-100 transition-colors shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <dd className="font-medium text-foreground tabular-nums mt-0.5">
+                    {row.value}
+                  </dd>
+                  <dd className="font-mono text-[11px] text-muted mt-0.5">
+                    {row.detail}
+                  </dd>
+                </a>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
     </section>
   );
 }

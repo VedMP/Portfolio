@@ -6,7 +6,7 @@
 
 export type ProjectCategory = "AI & Systems" | "Systems & C++" | "Full Stack & Edge";
 
-export interface ProjectArchitectureSpec {
+interface ProjectArchitectureSpec {
   pipeline: string[];
   keyDecisions: string[];
   modelsOrEmbeddings?: string[];
@@ -14,20 +14,20 @@ export interface ProjectArchitectureSpec {
   backendFramework?: string;
 }
 
-export interface ProjectTradeoff {
+interface ProjectTradeoff {
   decision: string;
   rationale: string;
   alternativeConsidered: string;
 }
 
-export interface ProjectCodeSnippet {
+interface ProjectCodeSnippet {
   title: string;
   language: string;
   code: string;
   description: string;
 }
 
-export interface ProjectMetric {
+interface ProjectMetric {
   label: string;
   value: string;
   detail?: string;
@@ -56,7 +56,7 @@ export interface Project {
   metrics?: ProjectMetric[];
 }
 
-export type ExperienceType = "education" | "hackathon" | "simulation" | "work";
+type ExperienceType = "education" | "hackathon" | "simulation" | "work";
 
 export interface ExperienceItem {
   id: string;

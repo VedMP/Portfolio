@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @file Toast.tsx
+ * @description Lightweight polite aria-live toast notification provider for transient
+ * feedback (clipboard copies, vCard downloads, theme switches, and form submissions).
+ */
+
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 

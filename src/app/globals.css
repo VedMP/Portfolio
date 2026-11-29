@@ -1,10 +1,8 @@
 /**
  * @file globals.css
- * @description Atelier Split-Rail Workbench design system for Ved Patel.
- * Champion of the 32-implementation design & SQA tournament:
- * - Light mode: Warm Alabaster Paper (#F6F3EC) + Espresso Ink (#171614) + Burnt Vermilion (#C84B31)
- * - Dark mode: Warm Obsidian (#121110) + Bone Ivory (#F2EFE9) + Warm Terracotta (#E07A5F)
- * - Tactile hardware-inspired pressable buttons, editorial serif + humanist sans + crisp mono.
+ * @description Technical Monograph design system for Ved Patel.
+ * High-contrast, precision-engineered typography (Geist + Geist Mono),
+ * non-destructive WCAG AAA contrast tokens, text scaling, and ATS print support.
  */
 
 @import "tailwindcss";
@@ -12,100 +10,179 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f3ec;
-  --foreground: #171614;
+  --background: #fafafa;
+  --foreground: #09090b;
 
-  --surface: #fdfbf7;
-  --surface-subtle: #ece7dc;
-  --surface-hover: #e5dfd2;
-  --border: #ddd6c8;
-  --border-strong: #c8bfb0;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --surface-hover: #ebebee;
+  --border: #e4e4e7;
+  --border-strong: #c4c4cc;
 
-  --text-primary: #171614;
-  --text-secondary: #5a554c;
-  --text-muted: #767065;
+  --text-primary: #09090b;
+  --text-secondary: #3f3f46;
+  --text-muted: #5c5c66;
 
-  --accent: #c84b31;
-  --accent-hover: #b23f27;
-  --accent-soft: rgba(200, 75, 49, 0.1);
-  --accent-foreground: #fffdf9;
-  --accent-shadow: #91321e;
-  --status-green: #16a34a;
+  --accent: #0052cc;
+  --accent-hover: #003e99;
+  --accent-soft: rgba(0, 82, 204, 0.08);
+  --accent-foreground: #ffffff;
+  --status-green: #15803d;
 
-  --code-bg: #181715;
-  --code-fg: #f2efe9;
-  --code-border: #2e2a26;
+  --code-bg: #0d0e11;
+  --code-fg: #f4f4f6;
+  --code-border: #27272a;
+
+  --scrollbar-thumb: #71717a;
+  --scrollbar-track: transparent;
+  --error: #dc2626;
+  --error-soft: rgba(220, 38, 38, 0.08);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --background: #121110;
-    --foreground: #f2efe9;
+    --background: #09090b;
+    --foreground: #f4f4f5;
 
-    --surface: #1a1816;
-    --surface-subtle: #24211e;
-    --surface-hover: #2c2824;
-    --border: #2e2a26;
-    --border-strong: #433d37;
+    --surface: #111114;
+    --surface-subtle: #18181c;
+    --surface-hover: #202026;
+    --border: #232329;
+    --border-strong: #3a3a44;
 
-    --text-primary: #f2efe9;
-    --text-secondary: #b0a89d;
-    --text-muted: #847c72;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #8e8e98;
 
-    --accent: #e07a5f;
-    --accent-hover: #ea8a70;
-    --accent-soft: rgba(224, 122, 95, 0.13);
-    --accent-foreground: #121110;
-    --accent-shadow: #9c4a35;
+    --accent: #4c9aff;
+    --accent-hover: #79b8ff;
+    --accent-soft: rgba(76, 154, 255, 0.12);
+    --accent-foreground: #09090b;
     --status-green: #22c55e;
 
-    --code-bg: #0c0b0a;
-    --code-fg: #ede9e0;
-    --code-border: #2a2622;
+    --code-bg: #060608;
+    --code-fg: #e4e4e7;
+    --code-border: #232329;
+
+    --scrollbar-thumb: #71717a;
+    --scrollbar-track: transparent;
+    --error: #f87171;
+    --error-soft: rgba(248, 113, 113, 0.12);
 
     color-scheme: dark;
   }
 }
 
 .dark {
-  --background: #121110;
-  --foreground: #f2efe9;
+  --background: #09090b;
+  --foreground: #f4f4f5;
 
-  --surface: #1a1816;
-  --surface-subtle: #24211e;
-  --surface-hover: #2c2824;
-  --border: #2e2a26;
-  --border-strong: #433d37;
+  --surface: #111114;
+  --surface-subtle: #18181c;
+  --surface-hover: #202026;
+  --border: #232329;
+  --border-strong: #3a3a44;
 
-  --text-primary: #f2efe9;
-  --text-secondary: #b0a89d;
-  --text-muted: #847c72;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8e8e98;
 
-  --accent: #e07a5f;
-  --accent-hover: #ea8a70;
-  --accent-soft: rgba(224, 122, 95, 0.13);
-  --accent-foreground: #121110;
-  --accent-shadow: #9c4a35;
+  --accent: #4c9aff;
+  --accent-hover: #79b8ff;
+  --accent-soft: rgba(76, 154, 255, 0.12);
+  --accent-foreground: #09090b;
   --status-green: #22c55e;
 
-  --code-bg: #0c0b0a;
-  --code-fg: #ede9e0;
-  --code-border: #2a2622;
+  --code-bg: #060608;
+  --code-fg: #e4e4e7;
+  --code-border: #232329;
+
+  --scrollbar-thumb: #71717a;
+  --scrollbar-track: transparent;
+  --error: #f87171;
+  --error-soft: rgba(248, 113, 113, 0.12);
 
   color-scheme: dark;
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --border: #171614;
-    --text-secondary: #2c2a26;
+    --background: #ffffff;
+    --foreground: #000000;
+    --border: #000000;
+    --border-strong: #000000;
+    --text-secondary: #18181b;
+    --text-muted: #27272a;
+    --accent: #0038a8;
   }
   .dark {
-    --border: #f2efe9;
-    --text-secondary: #e2ddd4;
+    --background: #000000;
+    --foreground: #ffffff;
+    --border: #ffffff;
+    --border-strong: #ffffff;
+    --text-secondary: #e4e4e7;
+    --text-muted: #d4d4d8;
+    --accent: #85b8ff;
   }
+}
+
+/* Interactive Accessibility Overrides (Zero filter/stacking-context blur) */
+html[data-contrast="high"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --surface-hover: #e4e4e7;
+  --border: #09090b;
+  --border-strong: #000000;
+  --text-primary: #000000;
+  --text-secondary: #18181b;
+  --text-muted: #27272a;
+  --accent: #0038a8;
+  --accent-hover: #00297a;
+  --accent-soft: rgba(0, 56, 168, 0.12);
+  --accent-foreground: #ffffff;
+  --scrollbar-thumb: #000000;
+}
+
+html.dark[data-contrast="high"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface: #09090b;
+  --surface-subtle: #141418;
+  --surface-hover: #1f1f26;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --text-primary: #ffffff;
+  --text-secondary: #e4e4e7;
+  --text-muted: #d4d4d8;
+  --accent: #85b8ff;
+  --accent-hover: #b3d4ff;
+  --accent-soft: rgba(133, 184, 255, 0.16);
+  --accent-foreground: #000000;
+  --scrollbar-thumb: #ffffff;
+}
+
+html[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+html[data-text-scale="large"] {
+  font-size: 112.5%;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] ::before,
+html[data-motion="reduced"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @theme inline {
@@ -119,10 +196,10 @@
   --color-muted: var(--text-secondary);
   --color-subtle: var(--text-muted);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
-  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 *,
@@ -133,80 +210,95 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 2rem;
+  scroll-padding-top: 5rem;
   background-color: var(--background);
   color: var(--foreground);
   overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  caret-color: var(--accent);
   overflow-x: clip;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
   border-radius: 4px;
 }
 
-/* Tactile Pressable Button System (inside @layer components so Tailwind utilities like lg:hidden override cleanly) */
 @layer components {
-  .btn-tactile {
+  .btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border);
-    background-color: var(--surface);
-    color: var(--foreground);
-    font-weight: 600;
-    box-shadow: 0 2px 0 var(--border);
-    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.12s ease, background-color 0.15s ease;
-    cursor: pointer;
-  }
-
-  .btn-tactile:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 0 var(--border-strong);
-  }
-
-  .btn-tactile:active {
-    transform: translateY(1px);
-    box-shadow: 0 0px 0 var(--border);
-  }
-
-  .btn-tactile-accent {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    border-radius: 0.5rem;
+    border-radius: 0.4375rem;
     border: 1px solid var(--accent);
     background-color: var(--accent);
     color: var(--accent-foreground);
-    font-weight: 600;
-    box-shadow: 0 2px 0 var(--accent-shadow);
-    transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.12s ease;
+    font-weight: 500;
+    transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
     cursor: pointer;
+    touch-action: manipulation;
   }
 
-  .btn-tactile-accent:hover {
+  .btn-primary:hover {
     background-color: var(--accent-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 0 var(--accent-shadow);
+    border-color: var(--accent-hover);
   }
 
-  .btn-tactile-accent:active {
-    transform: translateY(1px);
-    box-shadow: 0 0px 0 var(--accent-shadow);
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 0.4375rem;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--foreground);
+    font-weight: 500;
+    transition: transform 150ms var(--ease-out), border-color 150ms ease, background-color 150ms ease;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.98);
   }
 }
 
@@ -216,7 +308,7 @@ body {
   text-decoration: underline;
   text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
-  transition: text-decoration-color 0.15s ease, color 0.15s ease;
+  transition: text-decoration-color 150ms ease, color 150ms ease;
 }
 
 .human-link:hover {
@@ -224,23 +316,48 @@ body {
   text-decoration-color: var(--accent);
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Visually hidden utility (accessible to screen readers) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Post-interaction form validation (:user-invalid / :user-valid) */
+.field-control:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--error);
+  background-color: var(--error-soft);
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(130, 122, 112, 0.28);
-  border-radius: 3px;
+.field-control:user-valid {
+  border-color: var(--status-green);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(130, 122, 112, 0.5);
+/* Legacy WebKit scrollbar fallback (only where standard scrollbar-color is unsupported) */
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

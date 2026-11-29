@@ -12,12 +12,13 @@ A production-grade, durable personal engineering portfolio built with Next.js 16
 
 ## ✨ Architectural Features
 
-- **Interactive Systems Architecture Visualizer**: Step-by-step visual pipeline explorer demonstrating dense vector RAG (IBM watsonx.ai + ChromaDB) and Multi-Agent Teacher-TA verification loops (HackHive 2026) with live query simulation.
-- **Raycast / Linear-style Command Palette (`⌘K` / `Ctrl+K`)**: Instant keyboard power-navigation across sections, case studies, theme toggling, and quick actions.
+- **Interactive Systems Architecture Visualizer**: Step-by-step visual pipeline explorer demonstrating dense vector RAG (IBM watsonx.ai + ChromaDB), Multi-Agent Teacher-TA verification loops (HackHive 2026), and C++ memory optimization with full ARIA tab keyboard navigation.
+- **Command Palette (`⌘K` / `Ctrl+K` / `/`)**: Instant keyboard and button-triggered navigation across sections, auto-expanding case studies, theme toggling, accessibility controls, and quick actions with background `inert` focus isolation.
+- **Bidirectional Coursework & Evidence Tracer**: Interactive Ontario Tech University transcript table paired with the technical stack matrix to cross-trace university courses, technologies, and applied builds.
 - **ATS-Optimized Printable Resume View (`@media print`)**: Zero-clutter, black-and-white, single-page ATS-formatted resume generated directly on print.
-- **Organic Traffic & Search Engine Discovery**: Full Schema.org JSON-LD microdata (`Person`, `WebSite`, `SoftwareSourceCode`), OpenGraph, Twitter Cards, dynamic sitemap.xml, and robots.txt.
-- **Cloudflare Pages Edge Functions**: Serverless edge backend (`/functions/api/contact`) providing rate-limited, honeypot-protected contact intake without breaking static export (`output: "export"`).
-- **High-Contrast & WCAG AAA Accessibility**: Non-destructive, zero-stacking-context contrast and vision accessibility modes ensuring zero subpixel font blur and smooth 60fps scrolling.
+- **Organic Traffic & Search Engine Discovery**: Full Schema.org JSON-LD microdata (`Person`, `WebSite`, `SoftwareSourceCode`), unique per-route metadata & canonicals, OpenGraph, Twitter Cards, dynamic sitemap.xml, and robots.txt.
+- **Cloudflare Pages Edge Functions**: Serverless edge backend (`/functions/api/contact`) enforcing origin allowlisting, `Vary: Origin`, byte-accurate 10 KB body caps, control-character sanitization, and honeypot filtering without breaking static export (`output: "export"`).
+- **High-Contrast & WCAG AAA Accessibility**: Non-destructive contrast, text-scale, and reduced-motion modes, standard CSS scrollbars, post-interaction `:user-invalid` form validation, and zero external motion runtime bloat.
 - **Strict Content Security Policy (CSP)**: Hardened headers with HSTS, COOP, CORP, Nosniff, and granular script allowances.
 - **100% Factual Ground Truth**: Strictly represents verified academic standing (3.97 GPA @ Ontario Tech University, 4-time President's / Dean's List) and verified capstone / hackathon engineering architectures.
 
@@ -29,7 +30,7 @@ A production-grade, durable personal engineering portfolio built with Next.js 16
 Portfolio/
 ├── functions/                    # Cloudflare Pages Edge Functions (Backend Scope)
 │   └── api/
-│       └── contact.ts            # Rate-limited, honeypot-protected contact endpoint
+│       └── contact.ts            # Hardened, byte-capped, honeypot-protected contact endpoint
 ├── public/                       # Static assets, transcripts, and headers
 │   ├── projects/                 # Case study graphics
 │   ├── ProfilePhoto.JPG          # Professional profile photo
@@ -38,29 +39,36 @@ Portfolio/
 │   ├── _headers                  # Strict CSP & security policies
 │   └── humans.txt                # Engineering standards & credits
 ├── src/
-│   ├── app/                      # Next.js 16 App Router
-│   │   ├── globals.css           # Linear/Vercel design tokens & print engine
-│   │   ├── layout.tsx            # Global layout shell, fonts, and Schema.org metadata
-│   │   ├── page.tsx              # Unified single-page engineering portfolio
-│   │   ├── not-found.tsx         # Custom 404 terminal page
-│   │   ├── sitemap.ts            # Dynamic sitemap generator
-│   │   └── robots.ts             # Dynamic robots.txt
+│   ├── app/                      # Next.js 16 App Router (Static Export)
+│   │   ├── about/page.tsx        # Standalone About route with unique metadata & canonical
+│   │   ├── contact/page.tsx      # Standalone Contact route with unique metadata & canonical
+│   │   ├── experience/page.tsx   # Standalone Experience route with unique metadata & canonical
+│   │   ├── projects/page.tsx     # Standalone Projects route with unique metadata & canonical
+│   │   ├── globals.css           # Technical Monograph design tokens, scrollbars & print engine
+│   │   ├── layout.tsx            # Global layout shell, self-hosted fonts & XSS-escaped JSON-LD
+│   │   ├── page.tsx              # Unified Server Component portfolio entry point
+│   │   ├── not-found.tsx         # Custom 404 page
+│   │   ├── sitemap.ts            # Static sitemap generator
+│   │   └── robots.ts             # Static robots.txt
 │   ├── components/
-│   │   ├── architecture/         # Interactive pipeline graph & live simulator
-│   │   ├── cmdk/                 # Raycast/Linear-style Cmd+K command palette
+│   │   ├── architecture/         # PipelineVisualizer (interactive ARIA-tabbed trace simulator)
+│   │   ├── cmdk/                 # CommandPalette (⌘K / Ctrl+K / / with inert focus isolation)
 │   │   ├── features/             # Hero, Projects, Experience, Skills, About, Contact
 │   │   ├── layout/               # Navbar, Footer, and ClientShell
-│   │   ├── print/                # ATS-compliant print view for recruiters
-│   │   ├── providers/            # Theme & Accessibility providers
-│   │   └── ui/                   # Badges, SocialIcons, Toast notifications
+│   │   ├── print/                # PrintResumeView (ATS-compliant single-page print view)
+│   │   ├── providers/            # ThemeProvider & AccessibilityProvider (WCAG AAA controls)
+│   │   └── ui/                   # AccessibilityMenu, SocialIcons, Toast notifications
 │   ├── core/                     # Contract & Type Scope (Single Source of Truth)
 │   │   ├── types.ts              # Strict TypeScript interfaces
 │   │   └── data.ts               # Verified ground-truth portfolio data
 │   └── lib/                      # Schema.org JSON-LD generators
+├── AGENTS.md                     # Next.js 16 local agent documentation pointer
+├── DESIGN.md                     # Technical Monograph design system specification
+├── PRODUCT.md                    # Verified product truth & target recruiter context
 ├── next.config.ts                # Turbopack static export configuration
 ├── package.json                  # Root dependencies & scripts
 ├── tsconfig.json                 # TypeScript path aliases
-└── README.md                     # Modernized repository documentation
+└── README.md                     # Repository documentation
 ```
 
 ---

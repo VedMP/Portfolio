@@ -1,8 +1,15 @@
 "use client";
 
-import { useState } from "react";
+/**
+ * @file Projects.tsx
+ * @description Domain-filterable engineering case studies with multi-expandable
+ * architecture drawers (flagship Project 01 expanded by default), C++ struct memory
+ * tables, Cloudflare edge topology visuals, hash/event auto-expansion, and accessible
+ * keyboard-scrollable source code blocks.
+ */
+
+import { useState, useEffect } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowUpRight,
   ChevronDown,
@@ -10,7 +17,6 @@ import {
   ExternalLink,
   Copy,
   Check,
-  Terminal,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/SocialIcons";
 import { PROJECTS } from "@/core/data";
@@ -26,37 +32,84 @@ const FILTERS: FilterOption[] = [
   "Full Stack & Edge",
 ];
 
+const CPP_STRUCT_LAYOUT = [
+  { offset: "0x00", field: "player_id", type: "uint32_t", size: "4 B" },
+  { offset: "0x04", field: "speed_rating", type: "float", size: "4 B" },
+  { offset: "0x08", field: "stamina_ratio", type: "float", size: "4 B" },
+  { offset: "0x0C", field: "position_code", type: "uint16_t", size: "2 B" },
+  { offset: "0x0E", field: "status_flags", type: "uint16_t", size: "2 B" },
+];
+
+const EDGE_PIPELINE_STAGES = [
+  {
+    stage: "Edge TLS & Headers",
+    target: "Anycast POP (_headers)",
+    policy: "HSTS 2y · Strict CSP · COOP · COEP · Nosniff",
+  },
+  {
+    stage: "Static App Bundle",
+    target: "Next.js 16 (output: export)",
+    policy: "Self-hosted Geist fonts · Zero third-party trackers",
+  },
+  {
+    stage: "POST /api/contact",
+    target: "Cloudflare V8 Isolate",
+    policy: "Origin allowlist → 10 KB cap → Control-char strip → Honeypot",
+  },
+];
+
 function ProjectVisual({ project }: { project: Project }) {
   if (project.visualType === "cpp-memory") {
     return (
-      <div
-        className="w-full aspect-16/10 rounded-xl border border-border bg-surface-subtle p-5 flex flex-col justify-between"
-        aria-label="C++ contiguous memory layout diagram"
-      >
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
-          <span className="text-accent font-semibold">C++ Memory Layout</span>
-          <span className="text-subtle">16B Aligned · Contiguous</span>
+      <div className="rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="px-3.5 py-2 border-b border-border bg-surface-subtle flex items-center justify-between gap-2 font-mono text-[11px]">
+          <span className="font-medium text-foreground">
+            struct PlayerAttributeBlock
+          </span>
+          <span className="text-accent tabular-nums">sizeof = 16 B · 0 B pad</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 my-3">
-          {["Player[0]", "Player[1]", "Player[2]"].map((slot, idx) => (
-            <div
-              key={slot}
-              className="p-2.5 rounded-lg bg-surface border border-border text-center space-y-1"
-            >
-              <div className="font-mono text-[11px] font-semibold text-foreground">
-                {slot}
-              </div>
-              <div className="font-mono text-[10px] text-subtle">
-                0x{((idx + 1) * 16).toString(16).toUpperCase().padStart(2, "0")}
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse font-mono text-[11px] tabular-nums">
+            <caption className="visually-hidden">
+              C++ PlayerAttributeBlock contiguous struct byte layout
+            </caption>
+            <thead>
+              <tr className="border-b border-border text-subtle">
+                <th scope="col" className="px-3.5 py-1.5 font-medium">
+                  Offset
+                </th>
+                <th scope="col" className="px-3.5 py-1.5 font-medium">
+                  Field
+                </th>
+                <th scope="col" className="px-3.5 py-1.5 font-medium">
+                  Type
+                </th>
+                <th scope="col" className="px-3.5 py-1.5 font-medium text-right">
+                  Size
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {CPP_STRUCT_LAYOUT.map((row) => (
+                <tr key={row.offset}>
+                  <td className="px-3.5 py-1.5 text-accent">{row.offset}</td>
+                  <td className="px-3.5 py-1.5 text-foreground">{row.field}</td>
+                  <td className="px-3.5 py-1.5 text-muted">{row.type}</td>
+                  <td className="px-3.5 py-1.5 text-right text-muted">
+                    {row.size}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <div className="font-mono text-[11px] text-muted border-t border-border pt-2.5 flex items-center justify-between gap-2">
-          <span className="truncate">UML Hierarchy → std::vector::reserve()</span>
-          <span className="text-accent shrink-0">Cache-Local</span>
+        <div className="px-3.5 py-2 border-t border-border bg-surface-subtle font-mono text-[11px] text-muted flex items-center justify-between gap-2">
+          <span>std::vector::reserve()</span>
+          <span className="text-foreground shrink-0 tabular-nums">
+            4 structs / 64 B L1 line
+          </span>
         </div>
       </div>
     );
@@ -64,39 +117,33 @@ function ProjectVisual({ project }: { project: Project }) {
 
   if (project.visualType === "edge-topology") {
     return (
-      <div
-        className="w-full aspect-16/10 rounded-xl border border-border bg-surface-subtle p-5 flex flex-col justify-between"
-        aria-label="Cloudflare Pages edge delivery topology"
-      >
-        <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
-          <span className="text-accent font-semibold">Edge Topology · vedmpatel.me</span>
-          <span className="text-subtle">Static + V8 Isolate</span>
+      <div className="rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="px-3.5 py-2 border-b border-border bg-surface-subtle flex items-center justify-between gap-2 font-mono text-[11px]">
+          <span className="font-medium text-foreground">
+            Request Boundary · vedmpatel.me
+          </span>
+          <span className="text-accent">Static + V8 Isolate</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 my-3">
-          <div className="p-2.5 rounded-lg bg-surface border border-border text-center space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-foreground">
-              Next.js 16
+        <div className="divide-y divide-border">
+          {EDGE_PIPELINE_STAGES.map((row, idx) => (
+            <div key={row.stage} className="px-3.5 py-2.5 space-y-0.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-foreground">
+                  <span className="font-mono text-accent mr-1.5 tabular-nums">
+                    0{idx + 1}
+                  </span>
+                  {row.stage}
+                </span>
+                <span className="font-mono text-[11px] text-muted shrink-0">
+                  {row.target}
+                </span>
+              </div>
+              <div className="font-mono text-[11px] text-subtle">
+                {row.policy}
+              </div>
             </div>
-            <div className="font-mono text-[10px] text-subtle">output: export</div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-surface border border-accent/60 text-center space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-accent">
-              Cloudflare
-            </div>
-            <div className="font-mono text-[10px] text-subtle">Anycast CDN</div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-surface border border-border text-center space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-foreground">
-              /api/contact
-            </div>
-            <div className="font-mono text-[10px] text-subtle">V8 Edge Fn</div>
-          </div>
-        </div>
-
-        <div className="font-mono text-[11px] text-muted border-t border-border pt-2.5 flex items-center justify-between gap-2">
-          <span className="truncate">HSTS · Strict CSP · COOP/COEP</span>
-          <span className="text-accent shrink-0">0 Trackers</span>
+          ))}
         </div>
       </div>
     );
@@ -104,12 +151,12 @@ function ProjectVisual({ project }: { project: Project }) {
 
   if (project.image) {
     return (
-      <div className="relative aspect-16/10 w-full rounded-xl overflow-hidden border border-border bg-surface-subtle">
+      <div className="relative aspect-16/10 w-full rounded-lg overflow-hidden border border-border bg-surface-subtle">
         <Image
           src={project.image}
-          alt={`${project.title} interface screenshot`}
+          alt={`${project.title} application interface`}
           fill
-          sizes="(max-width: 1024px) 100vw, 420px"
+          sizes="(max-width: 1024px) 100vw, 440px"
           className="object-cover object-top"
         />
       </div>
@@ -119,32 +166,73 @@ function ProjectVisual({ project }: { project: Project }) {
   return null;
 }
 
-export default function Projects({
-  selectedProjectId,
-}: {
-  selectedProjectId?: string | null;
-  onClearSelectedProject?: () => void;
-}) {
+export default function Projects() {
   const [filter, setFilter] = useState<FilterOption>("All");
-  const [toggledProjectId, setToggledProjectId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<string[]>([
+    "smart-document-assistant",
+  ]);
   const [copiedSnippetId, setCopiedSnippetId] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const expandedProjectId =
-    toggledProjectId === ""
-      ? null
-      : (toggledProjectId ?? selectedProjectId ?? null);
+  useEffect(() => {
+    const openProjectById = (projectId: string) => {
+      if (!PROJECTS.some((p) => p.id === projectId)) return;
+      setFilter("All");
+      setExpandedIds((prev) =>
+        prev.includes(projectId) ? prev : [...prev, projectId]
+      );
+    };
+
+    const syncFromHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith("#project-")) {
+        openProjectById(hash.slice("#project-".length));
+      }
+    };
+
+    const handleSelectProjectEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ projectId?: string }>).detail;
+      if (detail?.projectId) {
+        openProjectById(detail.projectId);
+      }
+    };
+
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener(
+      "portfolio:select-project",
+      handleSelectProjectEvent
+    );
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener(
+        "portfolio:select-project",
+        handleSelectProjectEvent
+      );
+    };
+  }, []);
 
   const visibleProjects =
     filter === "All"
       ? PROJECTS
       : PROJECTS.filter((p) => p.category === filter);
 
+  const allVisibleExpanded =
+    visibleProjects.length > 0 &&
+    visibleProjects.every((p) => expandedIds.includes(p.id));
+
   const toggleExpand = (id: string) => {
-    setToggledProjectId((prev) => {
-      const current = prev === "" ? null : (prev ?? selectedProjectId ?? null);
-      return current === id ? "" : id;
-    });
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleExpandAll = () => {
+    if (allVisibleExpanded) {
+      setExpandedIds([]);
+    } else {
+      setExpandedIds(visibleProjects.map((p) => p.id));
+    }
   };
 
   const copySnippet = async (id: string, code: string) => {
@@ -161,135 +249,159 @@ export default function Projects({
   return (
     <section
       id="projects"
-      className="py-12 sm:py-14 border-b border-border scroll-mt-8"
+      tabIndex={-1}
+      className="py-12 sm:py-16 border-b border-border scroll-mt-20 focus:outline-none"
     >
       <div className="space-y-8">
-        {/* Section Header & Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-accent font-semibold mb-1.5">
-              Selected Engineering Work
-            </div>
-            <h2 className="font-serif text-3xl sm:text-[2.45rem] leading-[1.08] font-normal text-foreground">
-              Projects &amp; Simulations
+        {/* Section Header & Domain Filter */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+              Engineering Case Studies &amp; Systems Builds
             </h2>
+            <p className="text-sm text-muted max-w-[65ch]">
+              Four production and academic builds spanning grounded RAG,
+              18-language multi-agent verification, C++ memory layout, and edge
+              security.
+            </p>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter projects by domain"
-            className="flex flex-wrap gap-1.5"
-          >
-            {FILTERS.map((opt) => {
-              const active = filter === opt;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setFilter(opt)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-accent text-accent-foreground border-accent font-semibold"
-                      : "bg-surface text-muted border-border hover:border-border-strong hover:text-foreground"
-                  }`}
-                >
-                  {opt}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Filter projects by domain"
+              className="flex flex-wrap gap-1.5"
+            >
+              {FILTERS.map((opt) => {
+                const active = filter === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter(opt)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-accent text-accent-foreground border-accent"
+                        : "bg-surface text-muted border-border hover:border-border-strong hover:text-foreground"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleExpandAll}
+              className="btn-secondary px-2.5 py-1.5 text-xs font-mono"
+            >
+              {allVisibleExpanded ? "Collapse all" : "Expand all specs"}
+            </button>
           </div>
         </div>
 
-        {/* Project Cards */}
-        <div className="space-y-6">
+        {/* Open Hairline-Divided Case Studies */}
+        <div className="border-t border-border divide-y divide-border">
           {visibleProjects.map((project) => {
-            const isExpanded = expandedProjectId === project.id;
+            const isExpanded = expandedIds.includes(project.id);
             return (
               <article
                 key={project.id}
                 id={`project-${project.id}`}
-                className="p-5 sm:p-7 rounded-2xl bg-surface border border-border transition-colors hover:border-border-strong space-y-5 scroll-mt-8"
+                tabIndex={-1}
+                className="py-8 sm:py-10 space-y-5 scroll-mt-20 focus:outline-none"
               >
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
-                  {/* Left: Story, Metrics & Controls */}
-                  <div className="xl:col-span-7 space-y-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-subtle mb-1">
-                        <span className="text-accent font-semibold">
-                          {project.number}
-                        </span>
-                        <span>·</span>
-                        <span>{project.subtitle}</span>
-                        <span>·</span>
-                        <span>{project.year}</span>
-                      </div>
-                      <h3 className="font-serif text-2xl sm:text-[1.9rem] leading-[1.12] font-normal text-foreground">
-                        {project.title}
-                      </h3>
+                {/* Header Row */}
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="font-mono text-xs font-semibold text-accent tabular-nums">
+                      {project.number}
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                      {project.title}
+                    </h3>
+                    <span className="text-xs sm:text-sm text-muted">
+                      {project.subtitle}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="font-mono text-[11px] text-subtle tabular-nums">
+                      {project.year}
+                    </span>
+                    {project.githubUrl && (
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="human-link text-foreground inline-flex items-center gap-1.5 font-medium"
+                      >
+                        <GithubIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Source</span>
+                        <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+                      </a>
+                    )}
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="human-link text-foreground inline-flex items-center gap-1.5 font-medium"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Live</span>
+                        <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Main Content Split */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+                  <div className="lg:col-span-7 space-y-5">
+                    <div className="space-y-3 max-w-[65ch]">
+                      <p className="text-sm sm:text-[15px] text-foreground leading-relaxed">
+                        {project.solution}
+                      </p>
+                      <p className="text-sm text-muted leading-relaxed">
+                        {project.problem}
+                      </p>
                     </div>
 
-                    <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
-                      {project.solution}
-                    </p>
-
-                    {/* Key Metrics Row */}
+                    {/* Tabular Specification Metrics Strip */}
                     {project.metrics && (
-                      <div className="grid grid-cols-3 gap-2 pt-1">
+                      <div className="grid grid-cols-3 gap-4 py-3 border-y border-border tabular-nums">
                         {project.metrics.map((m) => (
-                          <div
-                            key={m.label}
-                            className="px-3 py-2 rounded-lg bg-background border border-border"
-                          >
-                            <div className="font-mono text-[10px] uppercase tracking-wider text-subtle truncate">
+                          <div key={m.label} className="space-y-0.5">
+                            <div className="text-[11px] text-subtle">
                               {m.label}
                             </div>
-                            <div className="font-mono text-xs sm:text-[13px] font-semibold text-foreground mt-0.5 truncate">
+                            <div className="font-mono text-xs sm:text-sm font-semibold text-foreground truncate">
                               {m.value}
                             </div>
+                            {m.detail && (
+                              <div className="text-[11px] text-muted truncate">
+                                {m.detail}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
                     )}
 
-                    {/* Stack Tags */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-surface-subtle text-foreground border border-border"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Links & Deep-Dive Toggle */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
-                        {project.githubUrl && (
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="human-link text-foreground inline-flex items-center gap-1.5 font-medium"
+                    {/* Tags + Clean Disclosure Action */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-subtle text-foreground border border-border"
                           >
-                            <GithubIcon className="w-3.5 h-3.5" />
-                            <span>Source Code</span>
-                            <ArrowUpRight className="w-3 h-3 text-subtle" />
-                          </a>
-                        )}
-                        {project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="human-link text-foreground inline-flex items-center gap-1.5 font-medium"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            <span>Live Site</span>
-                            <ArrowUpRight className="w-3 h-3 text-subtle" />
-                          </a>
-                        )}
+                            {tag}
+                          </span>
+                        ))}
                       </div>
 
                       <button
@@ -297,131 +409,163 @@ export default function Projects({
                         onClick={() => toggleExpand(project.id)}
                         aria-expanded={isExpanded}
                         aria-controls={`spec-${project.id}`}
-                        className="btn-tactile px-3 py-1.5 text-xs font-mono"
+                        className="btn-secondary px-3 py-1.5 text-xs shrink-0"
                       >
-                        <Terminal className="w-3.5 h-3.5 text-accent" />
                         <span>
-                          {isExpanded ? "Hide Specs & Code" : "Specs & Code"}
+                          {isExpanded
+                            ? "Hide architecture & code"
+                            : "Architecture, trade-offs & code"}
                         </span>
                         {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5 text-subtle" />
+                          <ChevronUp className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-subtle" />
+                          <ChevronDown className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
                         )}
                       </button>
                     </div>
                   </div>
 
-                  {/* Right: Visual Screenshot or Architectural Diagram */}
-                  <div className="xl:col-span-5">
+                  {/* Right Visual / Diagram */}
+                  <div className="lg:col-span-5">
                     <ProjectVisual project={project} />
                   </div>
                 </div>
 
-                {/* Expandable Deep Engineering Spec Drawer */}
-                <AnimatePresence initial={false}>
-                  {isExpanded && (
-                    <motion.div
-                      id={`spec-${project.id}`}
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="overflow-hidden"
-                    >
-                      <div className="pt-5 border-t border-border space-y-5">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                          <div className="space-y-1.5">
-                            <h4 className="font-mono text-[11px] uppercase tracking-wider text-accent font-semibold">
-                              Problem Context
-                            </h4>
-                            <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                              {project.problem}
-                            </p>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <h4 className="font-mono text-[11px] uppercase tracking-wider text-accent font-semibold">
-                              Execution Flow
-                            </h4>
-                            <ol className="list-decimal list-inside space-y-1 text-xs font-mono text-muted leading-relaxed">
-                              {project.architecture.pipeline.map((step, i) => (
-                                <li key={i}>{step}</li>
-                              ))}
-                            </ol>
-                          </div>
-                        </div>
-
-                        {project.tradeoffs && project.tradeoffs.length > 0 && (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                            {project.tradeoffs.map((t, i) => (
-                              <div
-                                key={i}
-                                className="p-4 rounded-xl bg-background border border-border space-y-1.5"
-                              >
-                                <div className="text-xs font-semibold text-foreground">
-                                  {t.decision}
-                                </div>
-                                <div className="text-xs text-muted leading-relaxed">
-                                  {t.rationale}
-                                </div>
-                                <div className="font-mono text-[11px] text-subtle pt-1">
-                                  Alternative: {t.alternativeConsidered}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {project.codeSnippet && (
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-muted">
-                              <span>{project.codeSnippet.title}</span>
-                              <div className="flex items-center gap-3">
-                                <span className="uppercase text-[10px] text-subtle">
-                                  {project.codeSnippet.language}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    copySnippet(
-                                      project.id,
-                                      project.codeSnippet?.code || ""
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
-                                >
-                                  {copiedSnippetId === project.id ? (
-                                    <Check className="w-3.5 h-3.5 text-accent" />
-                                  ) : (
-                                    <Copy className="w-3.5 h-3.5" />
-                                  )}
-                                  <span>
-                                    {copiedSnippetId === project.id
-                                      ? "Copied"
-                                      : "Copy"}
-                                  </span>
-                                </button>
-                              </div>
-                            </div>
-                            <div
-                              className="p-4 rounded-xl border font-mono text-xs overflow-x-auto"
-                              style={{
-                                backgroundColor: "var(--code-bg)",
-                                color: "var(--code-fg)",
-                                borderColor: "var(--code-border)",
-                              }}
-                            >
-                              <pre className="text-[11px] sm:text-xs leading-relaxed">
-                                <code>{project.codeSnippet.code}</code>
-                              </pre>
-                            </div>
-                          </div>
-                        )}
+                {/* Expandable Engineering Spec Drawer */}
+                {isExpanded && (
+                  <div
+                    id={`spec-${project.id}`}
+                    className="pt-6 border-t border-border space-y-6"
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold text-foreground">
+                          Execution Pipeline
+                        </h4>
+                        <ol className="space-y-1.5 text-xs text-muted leading-relaxed">
+                          {project.architecture.pipeline.map((step, i) => (
+                            <li key={i} className="flex items-start gap-2.5">
+                              <span className="font-mono text-[11px] text-accent font-semibold tabular-nums shrink-0 mt-0.5">
+                                0{i + 1}
+                              </span>
+                              <span>{step}</span>
+                            </li>
+                          ))}
+                        </ol>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold text-foreground">
+                          Key Engineering Decisions
+                        </h4>
+                        <ul className="space-y-1.5 text-xs text-muted leading-relaxed">
+                          {project.architecture.keyDecisions.map((dec, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span
+                                className="text-accent font-mono shrink-0"
+                                aria-hidden="true"
+                              >
+                                ·
+                              </span>
+                              <span>{dec}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {project.tradeoffs && project.tradeoffs.length > 0 && (
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        <div className="px-4 py-2 border-b border-border bg-surface-subtle text-xs font-semibold text-foreground">
+                          Architectural Trade-Offs
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-xs">
+                            <caption className="visually-hidden">
+                              {project.title} architectural trade-offs and rejected alternatives
+                            </caption>
+                            <thead>
+                              <tr className="border-b border-border text-[11px] text-subtle bg-surface">
+                                <th scope="col" className="px-4 py-2 font-medium">
+                                  Decision
+                                </th>
+                                <th scope="col" className="px-4 py-2 font-medium">
+                                  Rationale
+                                </th>
+                                <th scope="col" className="px-4 py-2 font-medium">
+                                  Alternative Rejected
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border bg-surface">
+                              {project.tradeoffs.map((t, i) => (
+                                <tr key={i} className="align-top">
+                                  <td className="px-4 py-2.5 font-medium text-foreground">
+                                    {t.decision}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-muted leading-relaxed">
+                                    {t.rationale}
+                                  </td>
+                                  <td className="px-4 py-2.5 font-mono text-[11px] text-subtle leading-relaxed">
+                                    {t.alternativeConsidered}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {project.codeSnippet && (
+                      <figure className="space-y-2">
+                        <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-foreground">
+                            {project.codeSnippet.title}
+                          </span>
+                          <div className="flex items-center gap-3 font-mono">
+                            <span className="uppercase text-[11px] text-subtle">
+                              {project.codeSnippet.language}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copySnippet(
+                                  project.id,
+                                  project.codeSnippet?.code || ""
+                                )
+                              }
+                              aria-label={`Copy ${project.codeSnippet.title} snippet`}
+                              className="inline-flex items-center gap-1 text-muted hover:text-foreground transition-colors cursor-pointer"
+                            >
+                              {copiedSnippetId === project.id ? (
+                                <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                              <span>
+                                {copiedSnippetId === project.id ? "Copied" : "Copy"}
+                              </span>
+                            </button>
+                          </div>
+                        </figcaption>
+                        <pre
+                          role="region"
+                          aria-label={`${project.title} ${project.codeSnippet.language} code snippet`}
+                          tabIndex={0}
+                          className="p-4 rounded-lg border font-mono text-[11px] sm:text-xs leading-relaxed overflow-x-auto"
+                          style={{
+                            backgroundColor: "var(--code-bg)",
+                            color: "var(--code-fg)",
+                            borderColor: "var(--code-border)",
+                          }}
+                        >
+                          <code>{project.codeSnippet.code}</code>
+                        </pre>
+                      </figure>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}

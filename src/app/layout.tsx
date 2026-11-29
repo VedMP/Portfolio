@@ -1,18 +1,14 @@
 /**
  * @file layout.tsx
- * @description Root layout for Ved Patel's portfolio — Atelier Split-Rail Workbench.
- * Self-hosts Instrument Serif, Plus Jakarta Sans, and JetBrains Mono via next/font/google
- * for strict CSP compatibility (font-src 'self') and crisp editorial typography.
+ * @description Root layout for Ved Patel's portfolio.
+ * Self-hosts Geist and Geist Mono via next/font/google for strict CSP compatibility (font-src 'self').
  */
 
 import type { Metadata, Viewport } from "next";
-import {
-  Instrument_Serif,
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-} from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { AccessibilityProvider } from "@/components/providers/AccessibilityProvider";
 import ClientShell from "@/components/layout/ClientShell";
 import {
   generatePersonSchema,
@@ -20,26 +16,15 @@ import {
   generateProjectsSchema,
 } from "@/lib/seo";
 
-const instrumentSerif = Instrument_Serif({
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
+const geistSans = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
   preload: true,
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plus-jakarta",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
   preload: true,
@@ -68,7 +53,10 @@ export const metadata: Metadata = {
     "Ved Patel",
     "Ontario Tech University",
     "Computer Science",
-    "Software Engineer Intern",
+    "New Grad Software Engineer",
+    "Full-Time Software Engineer",
+    "Backend Engineer",
+    "Applied AI Engineer",
     "Systems Programming",
     "Generative AI",
     "RAG",
@@ -115,8 +103,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f3ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#121110" },
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
   ],
 };
 
@@ -128,6 +116,10 @@ export default function RootLayout({
   const personSchema = generatePersonSchema();
   const webSiteSchema = generateWebSiteSchema();
   const projectsSchema = generateProjectsSchema();
+
+  const personSchemaJson = JSON.stringify(personSchema).replace(/</g, "\\u003c");
+  const webSiteSchemaJson = JSON.stringify(webSiteSchema).replace(/</g, "\\u003c");
+  const projectsSchemaJson = JSON.stringify(projectsSchema).replace(/</g, "\\u003c");
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -143,14 +135,24 @@ export default function RootLayout({
                   var stored = localStorage.getItem('theme');
                   var mql = window.matchMedia('(prefers-color-scheme: dark)');
                   var useDark = stored === 'dark' || ((!stored || stored === 'system') && mql.matches);
+                  var root = document.documentElement;
                   if (useDark) {
-                    document.documentElement.classList.add('dark');
-                    document.documentElement.classList.remove('light');
-                    document.documentElement.style.colorScheme = 'dark';
+                    root.classList.add('dark');
+                    root.classList.remove('light');
+                    root.style.colorScheme = 'dark';
                   } else {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.classList.add('light');
-                    document.documentElement.style.colorScheme = 'light';
+                    root.classList.remove('dark');
+                    root.classList.add('light');
+                    root.style.colorScheme = 'light';
+                  }
+                  if (localStorage.getItem('a11y-high-contrast') === '1') {
+                    root.setAttribute('data-contrast', 'high');
+                  }
+                  if (localStorage.getItem('a11y-large-text') === '1') {
+                    root.setAttribute('data-text-scale', 'large');
+                  }
+                  if (localStorage.getItem('a11y-reduced-motion') === '1') {
+                    root.setAttribute('data-motion', 'reduced');
                   }
                 } catch (e) {}
               })();
@@ -159,19 +161,19 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
+          dangerouslySetInnerHTML={{ __html: personSchemaJson }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: webSiteSchemaJson }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(projectsSchema) }}
+          dangerouslySetInnerHTML={{ __html: projectsSchemaJson }}
         />
       </head>
       <body
-        className={`${instrumentSerif.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} font-sans antialiased min-h-screen bg-background text-foreground selection:bg-accent/20 selection:text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased min-h-screen bg-background text-foreground selection:bg-accent/20 selection:text-foreground`}
       >
         <a
           href="#main-content"
@@ -185,7 +187,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <ClientShell>{children}</ClientShell>
+          <AccessibilityProvider>
+            <ClientShell>{children}</ClientShell>
+          </AccessibilityProvider>
         </ThemeProvider>
       </body>
     </html>

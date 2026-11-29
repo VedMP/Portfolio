@@ -1,5 +1,13 @@
 "use client";
 
+/**
+ * @file Contact.tsx
+ * @description Direct contact coordinates, downloadable vCard (.vcf), and hardened
+ * New Grad inquiry form backed by Cloudflare Pages Function (/api/contact). Enforces
+ * post-interaction validation (:user-invalid + aria-invalid), honeypot filtering,
+ * and a 1-click pre-filled mailto fallback when offline or in static previews.
+ */
+
 import { useState } from "react";
 import {
   Mail,
@@ -11,23 +19,79 @@ import {
   Phone,
   MapPin,
   UserCheck,
+  AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { PERSONAL_INFO } from "@/core/data";
+import { ContactSubmissionPayload } from "@/core/types";
 import { useToast } from "@/components/ui/Toast";
+
+type FieldName = "name" | "email" | "message";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateField(field: FieldName, value: string): string | null {
+  const trimmed = value.trim();
+  if (field === "name") {
+    if (trimmed.length < 2 || trimmed.length > 100) {
+      return "Enter your name (2 to 100 characters).";
+    }
+  } else if (field === "email") {
+    if (!trimmed || trimmed.length > 254 || !EMAIL_PATTERN.test(trimmed)) {
+      return "Enter an email address in the format name@organization.com.";
+    }
+  } else if (field === "message") {
+    if (trimmed.length < 10 || trimmed.length > 4000) {
+      return "Enter a message between 10 and 4,000 characters.";
+    }
+  }
+  return null;
+}
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ContactSubmissionPayload>({
     name: "",
     email: "",
     message: "",
     honeypot: "",
   });
+  const [touched, setTouched] = useState<Record<FieldName, boolean>>({
+    name: false,
+    email: false,
+    message: false,
+  });
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
+  const [submitStatus, setSubmitStatus] = useState<
+    "idle" | "success" | "error"
+  >("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const { toast } = useToast();
+
+  const nameError =
+    touched.name || submitAttempted
+      ? validateField("name", formData.name)
+      : null;
+  const emailError =
+    touched.email || submitAttempted
+      ? validateField("email", formData.email)
+      : null;
+  const messageError =
+    touched.message || submitAttempted
+      ? validateField("message", formData.message)
+      : null;
+
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(
+      `New Grad SWE Inquiry — ${formData.name.trim() || "Portfolio Contact"}`
+    );
+    const body = encodeURIComponent(
+      `${formData.message.trim()}\n\n— ${formData.name.trim()}${formData.email.trim() ? ` (${formData.email.trim()})` : ""}`
+    );
+    return `mailto:${PERSONAL_INFO.email}?subject=${subject}&body=${body}`;
+  };
 
   const copyEmail = async () => {
     try {
@@ -50,7 +114,7 @@ export default function Contact() {
       `EMAIL;TYPE=INTERNET,PREF:${PERSONAL_INFO.email}`,
       `TEL;TYPE=CELL:${PERSONAL_INFO.phone}`,
       `URL:https://vedmpatel.me`,
-      `NOTE:Honours CS student (${PERSONAL_INFO.gpa} GPA). RAG, Multi-Agent Systems & C++.`,
+      `NOTE:Honours CS student (${PERSONAL_INFO.gpa} GPA). Full-Time New Grad April 2027. RAG, Multi-Agent Systems & C++.`,
       "END:VCARD",
     ].join("\r\n");
 
@@ -66,8 +130,24 @@ export default function Contact() {
     toast("Downloaded contact card (.vcf)");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitAttempted(true);
+
+    const nErr = validateField("name", formData.name);
+    const eErr = validateField("email", formData.email);
+    const mErr = validateField("message", formData.message);
+
+    if (nErr || eErr || mErr) {
+      const firstId = nErr
+        ? "contact-name"
+        : eErr
+          ? "contact-email"
+          : "contact-message";
+      document.getElementById(firstId)?.focus();
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus("idle");
     setErrorMessage("");
@@ -84,17 +164,20 @@ export default function Contact() {
       if (res.ok && data.success) {
         setSubmitStatus("success");
         setFormData({ name: "", email: "", message: "", honeypot: "" });
+        setTouched({ name: false, email: false, message: false });
+        setSubmitAttempted(false);
         toast("Message sent successfully");
       } else {
         setSubmitStatus("error");
         setErrorMessage(
-          data.error || "Unable to send message right now. Please email directly."
+          data.error ||
+            "Unable to send message right now. Use the pre-filled email button below to contact Ved directly."
         );
       }
     } catch {
       setSubmitStatus("error");
       setErrorMessage(
-        "Edge API unreachable in local preview — please email vedmpatel2005@gmail.com directly."
+        "Edge API unreachable in static preview — open a pre-filled email draft below so your note isn't lost."
       );
     } finally {
       setIsSubmitting(false);
@@ -102,158 +185,171 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-12 sm:py-14 scroll-mt-8">
+    <section
+      id="contact"
+      tabIndex={-1}
+      className="py-12 sm:py-16 scroll-mt-20 focus:outline-none"
+    >
       <div className="space-y-8">
-        <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-accent font-semibold mb-1.5">
-            Direct Contact
-          </div>
-          <h2 className="font-serif text-3xl sm:text-[2.45rem] leading-[1.08] font-normal text-foreground">
-            Let&apos;s talk about 2026–2027 roles.
+        <div className="space-y-1.5">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+            Direct Contact &amp; Full-Time New Grad Inquiries
           </h2>
-          <p className="mt-2 text-sm text-muted max-w-2xl leading-relaxed">
-            Actively seeking Software Engineering, Backend, Systems, and Applied AI internships or co-op terms. Fast responses by email or LinkedIn.
+          <p className="text-sm text-muted max-w-[65ch] leading-relaxed">
+            Graduating in April 2027 and actively seeking full-time New Grad
+            Software Engineering, Backend, Systems, and Applied AI roles
+            starting April / May 2027. Fast responses by email or LinkedIn.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Left: Coordinates & Quick Downloads */}
-          <div className="xl:col-span-5 space-y-4 font-mono text-xs">
-            <div className="p-5 rounded-2xl bg-surface border border-border space-y-3.5">
-              <div>
-                <div className="text-[10px] uppercase tracking-wider text-subtle mb-1">
-                  Email
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left: Open Hairline-Divided Coordinates & Documents */}
+          <div className="lg:col-span-5 space-y-5 text-xs">
+            <dl className="border-y border-border divide-y divide-border">
+              <div className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <dt className="text-[11px] font-medium text-subtle">Email</dt>
+                  <dd>
+                    <a
+                      href={`mailto:${PERSONAL_INFO.email}`}
+                      className="font-mono text-foreground hover:text-accent transition-colors truncate block"
+                    >
+                      {PERSONAL_INFO.email}
+                    </a>
+                  </dd>
                 </div>
-                <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-background border border-border">
-                  <a
-                    href={`mailto:${PERSONAL_INFO.email}`}
-                    className="text-foreground hover:text-accent transition-colors truncate"
-                  >
-                    {PERSONAL_INFO.email}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={copyEmail}
-                    className="p-1 rounded text-muted hover:text-foreground cursor-pointer shrink-0"
-                    aria-label="Copy email address"
-                    title="Copy email"
-                  >
-                    {copied ? (
-                      <Check className="w-4 h-4 text-accent" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-[10px] uppercase tracking-wider text-subtle mb-1">
-                  Phone
-                </div>
-                <a
-                  href={`tel:${PERSONAL_INFO.phone.replace(/[^\d+]/g, "")}`}
-                  className="flex items-center gap-2 p-2.5 rounded-lg bg-background border border-border text-foreground hover:border-border-strong transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-accent" />
-                  <span>{PERSONAL_INFO.phone}</span>
-                </a>
-              </div>
-
-              <div>
-                <div className="text-[10px] uppercase tracking-wider text-subtle mb-1">
-                  Location
-                </div>
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-background border border-border text-muted">
-                  <MapPin className="w-3.5 h-3.5 text-accent" />
-                  <span>{PERSONAL_INFO.location}</span>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-border flex flex-col gap-2">
-                <a
-                  href={PERSONAL_INFO.resumePath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-tactile px-3 py-2 justify-start"
-                >
-                  <Download className="w-3.5 h-3.5 text-accent" />
-                  <span>Download Resume (PDF)</span>
-                </a>
-                <a
-                  href={PERSONAL_INFO.transcriptPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-tactile px-3 py-2 justify-start"
-                >
-                  <FileText className="w-3.5 h-3.5 text-accent" />
-                  <span>Transcript ({PERSONAL_INFO.gpa} GPA)</span>
-                </a>
                 <button
                   type="button"
-                  onClick={handleDownloadVCard}
-                  className="btn-tactile px-3 py-2 justify-start"
+                  onClick={copyEmail}
+                  className="p-1.5 rounded-md border border-border bg-surface text-muted hover:text-foreground hover:border-border-strong transition-colors cursor-pointer shrink-0"
+                  aria-label="Copy email address"
+                  title="Copy email"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-accent" />
-                  <span>Save Contact Card (.vcf)</span>
+                  {copied ? (
+                    <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
                 </button>
               </div>
 
-              <div className="pt-2 border-t border-border flex items-center gap-2">
-                <a
-                  href={PERSONAL_INFO.socials.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-lg border border-border bg-background text-muted hover:text-foreground hover:border-border-strong transition-colors"
-                  aria-label="GitHub"
-                  title="GitHub"
-                >
-                  <GithubIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={PERSONAL_INFO.socials.githubAcademic}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-lg border border-border bg-background text-muted hover:text-foreground hover:border-border-strong transition-colors text-[11px]"
-                >
-                  Academic GH
-                </a>
-                <a
-                  href={PERSONAL_INFO.socials.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-lg border border-border bg-background text-muted hover:text-foreground hover:border-border-strong transition-colors"
-                  aria-label="LinkedIn"
-                  title="LinkedIn"
-                >
-                  <LinkedinIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={`mailto:${PERSONAL_INFO.email}`}
-                  className="p-2.5 rounded-lg border border-border bg-background text-muted hover:text-foreground hover:border-border-strong transition-colors"
-                  aria-label="Direct email"
-                  title="Email"
-                >
-                  <Mail className="w-4 h-4" />
-                </a>
+              <div className="py-3 space-y-0.5">
+                <dt className="text-[11px] font-medium text-subtle">Phone</dt>
+                <dd>
+                  <a
+                    href={`tel:${PERSONAL_INFO.phone.replace(/[^\d+]/g, "")}`}
+                    className="inline-flex items-center gap-2 font-mono text-foreground hover:text-accent transition-colors tabular-nums"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                    <span>{PERSONAL_INFO.phone}</span>
+                  </a>
+                </dd>
               </div>
+
+              <div className="py-3 space-y-0.5">
+                <dt className="text-[11px] font-medium text-subtle">
+                  Location
+                </dt>
+                <dd className="flex items-center gap-2 text-muted">
+                  <MapPin className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                  <span>{PERSONAL_INFO.location}</span>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-col gap-2">
+              <a
+                href={PERSONAL_INFO.resumePath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary px-3.5 py-2 justify-start text-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <span>Download Resume (PDF)</span>
+              </a>
+              <a
+                href={PERSONAL_INFO.transcriptPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary px-3.5 py-2 justify-start text-xs"
+              >
+                <FileText className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <span>Official Transcript ({PERSONAL_INFO.gpa} GPA)</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleDownloadVCard}
+                className="btn-secondary px-3.5 py-2 justify-start text-xs"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <span>Save Contact Card (.vcf)</span>
+              </button>
+            </div>
+
+            <div className="pt-2 flex items-center gap-2">
+              <a
+                href={PERSONAL_INFO.socials.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-md border border-border bg-surface text-muted hover:text-foreground hover:border-border-strong transition-colors"
+                aria-label="GitHub (VedMP)"
+                title="GitHub (VedMP)"
+              >
+                <GithubIcon className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a
+                href={PERSONAL_INFO.socials.githubAcademic}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-2 rounded-md border border-border bg-surface text-muted hover:text-foreground hover:border-border-strong transition-colors font-mono text-[11px]"
+              >
+                Academic GH
+              </a>
+              <a
+                href={PERSONAL_INFO.socials.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-md border border-border bg-surface text-muted hover:text-foreground hover:border-border-strong transition-colors"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+              >
+                <LinkedinIcon className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a
+                href={`mailto:${PERSONAL_INFO.email}`}
+                className="p-2 rounded-md border border-border bg-surface text-muted hover:text-foreground hover:border-border-strong transition-colors"
+                aria-label="Send direct email"
+                title="Direct Email"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+              </a>
             </div>
           </div>
 
-          {/* Right: Serverless Edge Contact Form */}
-          <div className="xl:col-span-7 p-6 sm:p-7 rounded-2xl bg-surface border border-border">
-            <h3 className="font-serif text-2xl font-normal text-foreground">
+          {/* Right: Interactive Message Form */}
+          <div className="lg:col-span-7 p-5 sm:p-6 rounded-xl bg-surface border border-border">
+            <h3
+              id="contact-form-heading"
+              className="text-lg font-semibold text-foreground"
+            >
               Send a Direct Note
             </h3>
-            <p className="font-mono text-[11px] text-subtle mt-1 mb-5">
-              Handled via Cloudflare Pages Function (/api/contact) with origin &amp; honeypot validation.
+            <p className="text-xs text-muted mt-1 mb-5">
+              Direct inquiry for full-time New Grad (Spring 2027) engineering
+              roles. All fields are required.
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              aria-labelledby="contact-form-heading"
+              noValidate
+              className="space-y-4"
+            >
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="company-fax">Fax</label>
                 <input
                   id="company-fax"
+                  name="fax"
                   type="text"
                   tabIndex={-1}
                   autoComplete="off"
@@ -268,94 +364,189 @@ export default function Contact() {
                 <div>
                   <label
                     htmlFor="contact-name"
-                    className="block font-mono text-[11px] text-muted mb-1.5"
+                    className="block text-xs font-medium text-foreground"
                   >
-                    Your Name
+                    Your Name <span aria-hidden="true">*</span>
                   </label>
+                  <span
+                    id="name-hint"
+                    className="block text-[11px] text-subtle mt-0.5 mb-1.5"
+                  >
+                    2–100 characters
+                  </span>
                   <input
                     id="contact-name"
+                    name="name"
                     type="text"
                     required
                     minLength={2}
-                    placeholder="Alex Chen"
+                    maxLength={100}
+                    autoComplete="name"
+                    enterKeyHint="next"
+                    aria-invalid={nameError ? "true" : "false"}
+                    aria-describedby={
+                      nameError ? "name-hint name-error" : "name-hint"
+                    }
+                    placeholder="Your full name…"
                     value={formData.name}
+                    onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:border-accent transition-colors"
+                    className={`field-control w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-base sm:text-sm focus:border-accent transition-colors ${
+                      nameError ? "user-invalid-fallback" : ""
+                    }`}
                   />
+                  {nameError && (
+                    <p
+                      id="name-error"
+                      className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Error: {nameError}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label
                     htmlFor="contact-email"
-                    className="block font-mono text-[11px] text-muted mb-1.5"
+                    className="block text-xs font-medium text-foreground"
                   >
-                    Work Email
+                    Work Email <span aria-hidden="true">*</span>
                   </label>
+                  <span
+                    id="email-hint"
+                    className="block text-[11px] text-subtle mt-0.5 mb-1.5"
+                  >
+                    Format: name@organization.com
+                  </span>
                   <input
                     id="contact-email"
+                    name="email"
                     type="email"
+                    inputMode="email"
+                    spellCheck={false}
+                    autoCorrect="off"
+                    autoCapitalize="none"
                     required
-                    placeholder="alex@company.com"
+                    maxLength={254}
+                    autoComplete="email"
+                    enterKeyHint="next"
+                    aria-invalid={emailError ? "true" : "false"}
+                    aria-describedby={
+                      emailError ? "email-hint email-error" : "email-hint"
+                    }
+                    placeholder="name@organization.com…"
                     value={formData.email}
+                    onBlur={() =>
+                      setTouched((prev) => ({ ...prev, email: true }))
+                    }
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:border-accent transition-colors"
+                    className={`field-control w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-base sm:text-sm focus:border-accent transition-colors ${
+                      emailError ? "user-invalid-fallback" : ""
+                    }`}
                   />
+                  {emailError && (
+                    <p
+                      id="email-error"
+                      className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Error: {emailError}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div>
                 <label
                   htmlFor="contact-message"
-                  className="block font-mono text-[11px] text-muted mb-1.5"
+                  className="block text-xs font-medium text-foreground"
                 >
-                  Message
+                  Message <span aria-hidden="true">*</span>
                 </label>
+                <span
+                  id="message-hint"
+                  className="block text-[11px] text-subtle mt-0.5 mb-1.5"
+                >
+                  10–4,000 characters · Include role details or interview availability
+                </span>
                 <textarea
                   id="contact-message"
+                  name="message"
                   required
                   minLength={10}
+                  maxLength={4000}
                   rows={5}
-                  placeholder="Hi Ved, reaching out regarding a 2026/2027 SWE or Applied AI internship..."
+                  aria-invalid={messageError ? "true" : "false"}
+                  aria-describedby={
+                    messageError ? "message-hint message-error" : "message-hint"
+                  }
+                  placeholder="Hi Ved — reaching out regarding a full-time New Grad Software Engineering, Systems, or Applied AI role starting in Spring 2027…"
                   value={formData.message}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, message: true }))
+                  }
                   onChange={(e) =>
                     setFormData({ ...formData, message: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm outline-none focus:border-accent transition-colors resize-none"
+                  className={`field-control w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-foreground text-base sm:text-sm focus:border-accent transition-colors resize-y ${
+                    messageError ? "user-invalid-fallback" : ""
+                  }`}
                 />
+                {messageError && (
+                  <p
+                    id="message-error"
+                    className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600 dark:text-red-400"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Error: {messageError}</span>
+                  </p>
+                )}
               </div>
 
-              {submitStatus === "success" && (
-                <div
-                  role="status"
-                  className="p-3.5 rounded-lg bg-surface-subtle border border-accent font-mono text-xs text-foreground"
-                >
-                  Message received securely. Thank you — Ved will respond shortly.
-                </div>
-              )}
+              <div aria-live="polite">
+                {submitStatus === "success" && (
+                  <div
+                    role="status"
+                    className="p-3.5 rounded-lg bg-accent-soft border border-accent font-mono text-xs text-foreground"
+                  >
+                    Message received securely. Thank you — Ved will respond
+                    shortly.
+                  </div>
+                )}
 
-              {submitStatus === "error" && (
-                <div
-                  role="alert"
-                  className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/40 font-mono text-xs text-foreground"
-                >
-                  {errorMessage}
-                </div>
-              )}
+                {submitStatus === "error" && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/40 text-xs text-foreground space-y-2.5"
+                  >
+                    <p className="font-mono">{errorMessage}</p>
+                    <a
+                      href={buildMailtoHref()}
+                      className="btn-secondary px-3 py-1.5 text-xs inline-flex"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                      <span>Open Pre-Filled Email Draft</span>
+                      <ExternalLink className="w-3 h-3 text-muted" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="btn-tactile-accent w-full py-3 px-4 text-xs font-mono disabled:opacity-60"
+                className="btn-primary w-full py-2.5 px-4 text-xs disabled:opacity-60"
               >
                 {isSubmitting ? (
-                  <span>Sending...</span>
+                  <span>Sending…</span>
                 ) : (
                   <>
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Send Message</span>
                   </>
                 )}

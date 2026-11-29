@@ -1,3 +1,8 @@
+/**
+ * @file sitemap.ts
+ * @description Static sitemap.xml generator indexing the root portfolio and standalone routes.
+ */
+
 import { MetadataRoute } from "next";
 
 export const dynamic = "force-static";

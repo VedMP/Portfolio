@@ -1,13 +1,14 @@
 "use client";
 
-import {
-  ReactNode,
-  useState,
-  useEffect,
-  cloneElement,
-  isValidElement,
-} from "react";
-import { MotionConfig } from "framer-motion";
+/**
+ * @file ClientShell.tsx
+ * @description Root interactive application shell wrapping Navbar, main content landmark,
+ * Footer, ToastProvider, CommandPalette (⌘K / Ctrl+K / /), and ATS PrintResumeView.
+ * Coordinates inert background focus isolation when the CommandPalette modal is active.
+ */
+
+import { ReactNode, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import CommandPalette from "@/components/cmdk/CommandPalette";
@@ -16,7 +17,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 export default function ClientShell({ children }: { children: ReactNode }) {
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -28,64 +29,69 @@ export default function ClientShell({ children }: { children: ReactNode }) {
         e.key === "/" &&
         !isCommandOpen &&
         document.activeElement?.tagName !== "INPUT" &&
-        document.activeElement?.tagName !== "TEXTAREA"
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        !(document.activeElement as HTMLElement | null)?.isContentEditable
       ) {
         e.preventDefault();
         setIsCommandOpen(true);
       }
     };
 
+    const handleOpenCommand = () => setIsCommandOpen(true);
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("portfolio:open-command", handleOpenCommand);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("portfolio:open-command", handleOpenCommand);
+    };
   }, [isCommandOpen]);
 
   const handleSelectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    const el =
-      document.getElementById(`project-${projectId}`) ||
-      document.getElementById("projects");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    window.dispatchEvent(
+      new CustomEvent("portfolio:select-project", { detail: { projectId } })
+    );
+    if (window.location.pathname === "/") {
+      window.history.replaceState(null, "", `#project-${projectId}`);
+      requestAnimationFrame(() => {
+        const el =
+          document.getElementById(`project-${projectId}`) ||
+          document.getElementById("projects");
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      });
+    } else {
+      router.push(`/#project-${projectId}`);
+    }
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <ToastProvider>
-        <div className="min-h-screen w-full max-w-[1440px] mx-auto lg:flex lg:items-start">
-          <Navbar />
+    <ToastProvider>
+      <div className="min-h-screen flex flex-col w-full">
+        <div
+          className="min-h-screen flex flex-col w-full"
+          inert={isCommandOpen ? true : undefined}
+        >
+          <Navbar onOpenCommandMenu={() => setIsCommandOpen(true)} />
 
-          <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-            <main
-              id="main-content"
-              className="flex-1 w-full px-4 sm:px-7 lg:px-12 xl:px-14 pt-8 sm:pt-10 lg:pt-12 pb-16"
-            >
-              {isValidElement(children)
-                ? cloneElement(
-                    children as React.ReactElement<{
-                      onOpenCommandMenu?: () => void;
-                      selectedProjectId?: string | null;
-                      onClearSelectedProject?: () => void;
-                    }>,
-                    {
-                      onOpenCommandMenu: () => setIsCommandOpen(true),
-                      selectedProjectId,
-                      onClearSelectedProject: () => setSelectedProjectId(null),
-                    }
-                  )
-                : children}
-            </main>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-20 focus:outline-none"
+          >
+            {children}
+          </main>
 
-            <Footer />
-          </div>
-
-          <CommandPalette
-            isOpen={isCommandOpen}
-            onClose={() => setIsCommandOpen(false)}
-            onSelectProject={handleSelectProject}
-          />
-
-          <PrintResumeView />
+          <Footer />
         </div>
-      </ToastProvider>
-    </MotionConfig>
+
+        <CommandPalette
+          isOpen={isCommandOpen}
+          onClose={() => setIsCommandOpen(false)}
+          onSelectProject={handleSelectProject}
+        />
+
+        <PrintResumeView />
+      </div>
+    </ToastProvider>
   );
 }

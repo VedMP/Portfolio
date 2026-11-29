@@ -40,6 +40,7 @@ function buildHeaders(origin: string | null): HeadersInit {
     "Content-Type": "application/json",
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store, max-age=0",
+    Vary: "Origin",
   };
 
   if (origin && isOriginAllowed(origin)) {
@@ -86,7 +87,7 @@ export async function onRequestPost(context: { request: Request }): Promise<Resp
       );
     }
 
-    // 2. Strict payload size check (10 KB limit)
+    // 2. Strict payload size check (10 KB limit — enforces both header and actual body bytes against chunked bypass)
     const contentLength = parseInt(context.request.headers.get("content-length") || "0", 10);
     if (contentLength > 10240) {
       return new Response(
@@ -95,10 +96,25 @@ export async function onRequestPost(context: { request: Request }): Promise<Resp
       );
     }
 
-    const rawBody: ContactPayload = await context.request.json();
+    const rawText = await context.request.text();
+    if (new TextEncoder().encode(rawText).byteLength > 10240) {
+      return new Response(
+        JSON.stringify({ error: "Payload exceeds maximum permissible limit (10 KB)." }),
+        { status: 413, headers }
+      );
+    }
+
+    const parsed: unknown = JSON.parse(rawText);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request payload. Expected a JSON object." }),
+        { status: 400, headers }
+      );
+    }
+    const rawBody = parsed as ContactPayload;
 
     // 3. Anti-spam honeypot verification
-    if (rawBody.honeypot && rawBody.honeypot.trim() !== "") {
+    if (typeof rawBody.honeypot === "string" && rawBody.honeypot.trim() !== "") {
       // Silently accept without action to thwart spambots
       return new Response(JSON.stringify({ success: true, received: true }), {
         status: 200,
@@ -107,9 +123,9 @@ export async function onRequestPost(context: { request: Request }): Promise<Resp
     }
 
     // 4. Sanitize and validate fields
-    const name = sanitizeString(rawBody.name || "");
-    const email = sanitizeString(rawBody.email || "");
-    const message = sanitizeString(rawBody.message || "");
+    const name = sanitizeString(typeof rawBody.name === "string" ? rawBody.name : "");
+    const email = sanitizeString(typeof rawBody.email === "string" ? rawBody.email : "");
+    const message = sanitizeString(typeof rawBody.message === "string" ? rawBody.message : "");
 
     // Name bounds (2 - 100 characters)
     if (!name || name.length < 2 || name.length > 100) {
