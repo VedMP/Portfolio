@@ -8,11 +8,11 @@ import Link from "next/link";
 import Contact from "@/components/features/Contact";
 
 export const metadata: Metadata = {
-  title: "Direct Contact & New Grad Software Engineering Inquiries | Ved Patel",
+  title: "Direct Contact & 2027 New-Grad AI / SWE Inquiries | Ved Patel",
   description:
-    "Contact Ved Patel for full-time New Grad Software Engineering, Backend, Systems, and Applied AI roles starting April / May 2027.",
+    "Contact Ved Patel for full-time 2027 New-Grad AI / ML, Software Engineering, Backend, and Systems roles starting April / May 2027.",
   alternates: {
-    canonical: "https://vedmpatel.me/contact/",
+    canonical: "https://vedpatel.ca/contact/",
   },
 };
 

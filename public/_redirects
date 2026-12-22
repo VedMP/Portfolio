@@ -1,0 +1,17 @@
+# Recruiter & Profile Short Links
+/resume /Ved_Patel_Resume.pdf 301
+/resume/ /Ved_Patel_Resume.pdf 301
+/cv /Ved_Patel_Resume.pdf 301
+/cv/ /Ved_Patel_Resume.pdf 301
+/transcript /Ved_Patel_Transcript.pdf 301
+/transcript/ /Ved_Patel_Transcript.pdf 301
+/github https://github.com/VedMP 302
+/github/ https://github.com/VedMP 302
+/linkedin https://www.linkedin.com/in/ved-patel-cs/ 302
+/linkedin/ https://www.linkedin.com/in/ved-patel-cs/ 302
+
+# Canonical Case Study & Section Aliases
+/case-studies /projects/ 301
+/case-studies/ /projects/ 301
+/thesis /projects/honours-thesis/ 301
+/thesis/ /projects/honours-thesis/ 301

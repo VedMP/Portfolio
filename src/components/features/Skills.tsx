@@ -35,7 +35,9 @@ const COURSE_SKILL_MAP: Record<string, string[]> = {
   "REST APIs": ["CSCI 3230U", "CSCI 2020U"],
   "Next.js 16": ["CSCI 3230U"],
   "React 19": ["CSCI 3230U"],
+  MDX: ["CSCI 3230U"],
   "Tailwind CSS v4": ["CSCI 3230U"],
+  "Multi-Agent Systems": ["CSCI 2040U", "CSCI 2020U", "CSCI 3070U"],
   Flask: ["CSCI 2020U", "CSCI 3230U"],
   Docker: ["CSCI 2020U", "CSCI 3310U"],
 };

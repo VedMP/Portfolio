@@ -1,0 +1,65 @@
+## Problem: Drift & Vendor Lock-In Under a 36-Hour Sprint
+
+During **HackHive 2026** (hosted by the Ontario Tech University Computer Science Club), our team set out to build **Polyglot Tutor**—an AI-driven language learning platform generating structured lessons, dialogues, and grammar feedback across **18 languages** in just **36 hours**.
+
+Building a multi-language LLM backend under hackathon constraints exposed two immediate architectural risks:
+
+1. **Single-pass lesson drift:** Direct single-prompt LLM completions routinely slipped out of the learner's target CEFR proficiency level or introduced subtle grammatical errors—especially across lower-resource languages among the 18 supported tracks.
+2. **Provider quota fragility:** Hardcoding vendor SDK calls inside HTTP routes meant a mid-hackathon OpenAI rate-limit spike or latency stall would break every endpoint simultaneously.
+
+## Architecture: Provider Abstraction + Teacher–TA Verification Loop
+
+To ship a reliable MVP within 36 hours without sacrificing clean software architecture, I separated the Python/Flask backend into three explicit layers:
+
+1. **Flask REST Gateway:** Accepts target language (1 of 18), learner proficiency level, and conversational topic from the React frontend, enforcing strict request schema validation and sanitization before invoking any model.
+2. **Provider Abstract Base Class (`BaseLLMProvider`):** Uses Python's `abc.ABC` to define a uniform contract for lesson generation, auditing, and revision. Concrete `OpenAIProvider` and `GeminiProvider` drivers implement the contract, allowing runtime hot-swapping with zero route rewrites when API quotas fluctuated.
+3. **Two-Agent Teacher–TA Verification Loop:**
+   - **Teacher Agent:** Drafts structured dialogue turns, vocabulary drills, and grammar notes tailored to the target language and level.
+   - **TA Auditor Agent:** Independently inspects the Teacher's draft strictly for grammatical correctness and proficiency-level fit. If the audit fails, structured critique feeds into a targeted revision pass before JSON is returned to the client.
+
+```python
+from abc import ABC, abstractmethod
+
+
+class BaseLLMProvider(ABC):
+    """Unified provider contract decoupling curriculum orchestration from vendor SDKs."""
+
+    @abstractmethod
+    def generate_lesson(self, lang: str, level: str, topic: str) -> dict:
+        pass
+
+    @abstractmethod
+    def audit_grammar_and_level(self, draft: dict, level: str) -> dict:
+        pass
+
+    @abstractmethod
+    def revise(self, draft: dict, feedback: str) -> dict:
+        pass
+
+
+class VerificationLoop:
+    def __init__(self, teacher: BaseLLMProvider, ta_auditor: BaseLLMProvider):
+        self.teacher = teacher
+        self.ta_auditor = ta_auditor
+
+    def run(self, lang: str, level: str, topic: str) -> dict:
+        draft = self.teacher.generate_lesson(lang, level, topic)
+        audit = self.ta_auditor.audit_grammar_and_level(draft, level)
+        if not audit.get("passed"):
+            return self.teacher.revise(draft, audit.get("feedback", ""))
+        return draft
+```
+
+## Key Architectural Trade-Offs
+
+| Design Decision | Rationale | Alternative Rejected |
+| :--- | :--- | :--- |
+| Two-agent Teacher–TA audit loop | Separating generation from verification counters single-pass confirmation bias and catches grammar or level mismatches before reaching the learner. | Single-pass prompt asking the same completion to both generate and self-check (lower latency, higher grammatical drift). |
+| `abc.ABC` provider interface | Enabled instant failover between OpenAI and Gemini during HackHive rate-limit spikes without touching Flask endpoints or prompt chains. | Inline vendor SDK calls embedded directly inside route handlers. |
+| Lightweight Flask REST service | Minimized framework boilerplate so the team could iterate on 18-language prompt contracts and React integration inside the 36-hour sprint. | Heavier async microservice stack with premature orchestration overhead. |
+
+## Implementation & Impact
+
+- **End-to-end 36-hour delivery:** Shipped a working React + Flask + LangChain MVP supporting structured lessons and real-time feedback loops across **18 languages** within the HackHive 2026 sprint window.
+- **Resilient multi-provider operation:** The `BaseLLMProvider` abstraction kept demos uninterrupted across provider quota transitions, validating clean OOP boundaries even under intense time pressure.
+- **Source code:** Available on [GitHub (PolyglotTutor)](https://github.com/PolygotTutor/PolyglotTutor/tree/develop).

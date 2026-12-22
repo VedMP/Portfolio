@@ -1,6 +1,6 @@
 # Ved Patel — AI Systems & Software Engineering Portfolio
 
-A production-grade, durable personal engineering portfolio built with Next.js 16, React 19, TypeScript, and Tailwind CSS v4, deployed to [vedmpatel.me](https://vedmpatel.me) via Cloudflare Pages global edge CDN.
+A production-grade, durable personal engineering portfolio built with Next.js 16, React 19, TypeScript, MDX, and Tailwind CSS v4, deployed to [vedpatel.ca](https://vedpatel.ca) via Cloudflare Pages global edge CDN.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
@@ -17,7 +17,8 @@ A production-grade, durable personal engineering portfolio built with Next.js 16
 - **Bidirectional Coursework & Evidence Tracer**: Interactive Ontario Tech University transcript table paired with the technical stack matrix to cross-trace university courses, technologies, and applied builds.
 - **ATS-Optimized Printable Resume View (`@media print`)**: Zero-clutter, black-and-white, single-page ATS-formatted resume generated directly on print.
 - **Organic Traffic & Search Engine Discovery**: Full Schema.org JSON-LD microdata (`Person`, `WebSite`, `SoftwareSourceCode`), unique per-route metadata & canonicals, OpenGraph, Twitter Cards, dynamic sitemap.xml, and robots.txt.
-- **Cloudflare Pages Edge Functions**: Serverless edge backend (`/functions/api/contact`) enforcing origin allowlisting, `Vary: Origin`, byte-accurate 10 KB body caps, control-character sanitization, and honeypot filtering without breaking static export (`output: "export"`).
+- **Cloudflare Pages Edge Functions**: Serverless edge backend (`/functions/api/contact`) wired to the **Resend REST API** and **Cloudflare Turnstile** (`siteverify` with hostname pinning), enforcing strict origin + `Sec-Fetch-Site` isolation, byte-accurate 10 KB body caps, CRLF/HTML sanitization, fail-closed secret checks, and honeypot short-circuiting without breaking static export (`output: "export"`).
+- **Engineering Case Studies (MDX)**: Static `@next/mdx` technical monographs with `TechArticle` JSON-LD covering the SEER Lab Honours Thesis, Polyglot Tutor (HackHive 2026), and Smart Document Assistant (IBM watsonx.ai RAG).
 - **High-Contrast & WCAG AAA Accessibility**: Non-destructive contrast, text-scale, and reduced-motion modes, standard CSS scrollbars, post-interaction `:user-invalid` form validation, and zero external motion runtime bloat.
 - **Strict Content Security Policy (CSP)**: Hardened headers with HSTS, COOP, CORP, Nosniff, and granular script allowances.
 - **100% Factual Ground Truth**: Strictly represents verified academic standing (3.97 GPA @ Ontario Tech University, 4-time President's / Dean's List) and verified capstone / hackathon engineering architectures.
@@ -76,7 +77,7 @@ Portfolio/
 ## 🚀 Development & Build
 
 ### Prerequisites
-- Node.js 20+ (tested on Node v24)
+- Node.js 22 LTS (`.node-version` / `.nvmrc`)
 - npm, pnpm, or bun
 
 ### Commands
@@ -86,6 +87,9 @@ npm install
 
 # Start local development server
 npm run dev
+
+# Run strict TypeScript typecheck
+npm run typecheck
 
 # Run ESLint validation (zero warnings/errors)
 npm run lint
@@ -98,7 +102,7 @@ npm run build
 
 ## 📬 Contact & Coordinates
 
-- **Domain**: [vedmpatel.me](https://vedmpatel.me)
+- **Domain**: [vedpatel.ca](https://vedpatel.ca)
 - **Email**: [vedmpatel2005@gmail.com](mailto:vedmpatel2005@gmail.com)
 - **LinkedIn**: [ved-patel-cs](https://www.linkedin.com/in/ved-patel-cs/)
 - **GitHub**: [VedMP](https://github.com/VedMP)

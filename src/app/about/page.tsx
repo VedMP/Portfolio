@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     "Background, systems engineering philosophy, and academic credentials for Ved Patel, Honours Computer Science candidate graduating April 2027.",
   alternates: {
-    canonical: "https://vedmpatel.me/about/",
+    canonical: "https://vedpatel.ca/about/",
   },
 };
 

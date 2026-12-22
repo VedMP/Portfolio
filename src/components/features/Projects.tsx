@@ -10,8 +10,10 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowUpRight,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   ExternalLink,
@@ -40,21 +42,44 @@ const CPP_STRUCT_LAYOUT = [
   { offset: "0x0E", field: "status_flags", type: "uint16_t", size: "2 B" },
 ];
 
+const THESIS_PIPELINE_STAGES = [
+  {
+    stage: "Structural Indexer",
+    target: "AST & Symbol Map",
+    policy: "Extracts module boundaries, call graphs, and state entry points",
+  },
+  {
+    stage: "Invariant Analyst",
+    target: "Control-Flow Focus",
+    policy: "Isolates critical branches, assumptions, and failure edges",
+  },
+  {
+    stage: "Scaffolding Agent",
+    target: "Active Checkpoints",
+    policy: "Prompts targeted reasoning instead of passive prose summaries",
+  },
+  {
+    stage: "Verification Auditor",
+    target: "Mental-Model Check",
+    policy: "Audits developer explanations against grounded source symbols",
+  },
+];
+
 const EDGE_PIPELINE_STAGES = [
   {
     stage: "Edge TLS & Headers",
     target: "Anycast POP (_headers)",
-    policy: "HSTS 2y · Strict CSP · COOP · COEP · Nosniff",
+    policy: "HSTS 2y · Turnstile-scoped CSP · COOP · CORP · Immutable static cache",
   },
   {
-    stage: "Static App Bundle",
+    stage: "Static App + MDX",
     target: "Next.js 16 (output: export)",
-    policy: "Self-hosted Geist fonts · Zero third-party trackers",
+    policy: "Self-hosted Geist fonts · MDX case studies · Zero third-party trackers",
   },
   {
     stage: "POST /api/contact",
     target: "Cloudflare V8 Isolate",
-    policy: "Origin allowlist → 10 KB cap → Control-char strip → Honeypot",
+    policy: "Origin + Sec-Fetch-Site → 10 KB cap → Turnstile → Resend REST",
   },
 ];
 
@@ -115,12 +140,46 @@ function ProjectVisual({ project }: { project: Project }) {
     );
   }
 
+  if (project.visualType === "multi-agent-comprehension") {
+    return (
+      <div className="rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="px-3.5 py-2 border-b border-border bg-surface-subtle flex items-center justify-between gap-2 font-mono text-[11px]">
+          <span className="font-medium text-foreground">
+            SEER Lab · Multi-Agent Loop
+          </span>
+          <span className="text-accent">Ontario Tech</span>
+        </div>
+
+        <div className="divide-y divide-border">
+          {THESIS_PIPELINE_STAGES.map((row, idx) => (
+            <div key={row.stage} className="px-3.5 py-2.5 space-y-0.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-foreground">
+                  <span className="font-mono text-accent mr-1.5 tabular-nums">
+                    0{idx + 1}
+                  </span>
+                  {row.stage}
+                </span>
+                <span className="font-mono text-[11px] text-muted shrink-0">
+                  {row.target}
+                </span>
+              </div>
+              <div className="font-mono text-[11px] text-subtle">
+                {row.policy}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (project.visualType === "edge-topology") {
     return (
       <div className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="px-3.5 py-2 border-b border-border bg-surface-subtle flex items-center justify-between gap-2 font-mono text-[11px]">
           <span className="font-medium text-foreground">
-            Request Boundary · vedmpatel.me
+            Request Boundary · vedpatel.ca
           </span>
           <span className="text-accent">Static + V8 Isolate</span>
         </div>
@@ -168,9 +227,7 @@ function ProjectVisual({ project }: { project: Project }) {
 
 export default function Projects() {
   const [filter, setFilter] = useState<FilterOption>("All");
-  const [expandedIds, setExpandedIds] = useState<string[]>([
-    "smart-document-assistant",
-  ]);
+  const [expandedIds, setExpandedIds] = useState<string[]>(["honours-thesis"]);
   const [copiedSnippetId, setCopiedSnippetId] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -260,9 +317,9 @@ export default function Projects() {
               Engineering Case Studies &amp; Systems Builds
             </h2>
             <p className="text-sm text-muted max-w-[65ch]">
-              Four production and academic builds spanning grounded RAG,
-              18-language multi-agent verification, C++ memory layout, and edge
-              security.
+              Five research, production, and academic builds spanning Honours
+              Thesis multi-agent AI, grounded RAG, 18-language verification, C++
+              memory layout, and edge security—with full MDX case studies.
             </p>
           </div>
 
@@ -404,24 +461,36 @@ export default function Projects() {
                         ))}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleExpand(project.id)}
-                        aria-expanded={isExpanded}
-                        aria-controls={`spec-${project.id}`}
-                        className="btn-secondary px-3 py-1.5 text-xs shrink-0"
-                      >
-                        <span>
-                          {isExpanded
-                            ? "Hide architecture & code"
-                            : "Architecture, trade-offs & code"}
-                        </span>
-                        {isExpanded ? (
-                          <ChevronUp className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {project.caseStudySlug && (
+                          <Link
+                            href={`/projects/${project.caseStudySlug}/`}
+                            className="btn-primary px-3 py-1.5 text-xs shrink-0"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Read Case Study</span>
+                            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                          </Link>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(project.id)}
+                          aria-expanded={isExpanded}
+                          aria-controls={`spec-${project.id}`}
+                          className="btn-secondary px-3 py-1.5 text-xs shrink-0"
+                        >
+                          <span>
+                            {isExpanded
+                              ? "Hide architecture & code"
+                              : "Architecture, trade-offs & code"}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
 

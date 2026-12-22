@@ -31,15 +31,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ved Patel — Computer Science & Applied AI Systems",
+  title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
   description:
-    "Honours Computer Science student at Ontario Tech University (3.97/4.3 GPA, 4× President's List). Building grounded RAG pipelines, multi-agent backends, and memory-conscious C++ and edge software.",
-  metadataBase: new URL("https://vedmpatel.me"),
-  authors: [{ name: "Ved Patel", url: "https://vedmpatel.me" }],
+    "Honours Computer Science student & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA, 4× President's List). Seeking 2027 New-Grad AI / ML & Software Engineering roles.",
+  metadataBase: new URL("https://vedpatel.ca"),
+  authors: [{ name: "Ved Patel", url: "https://vedpatel.ca" }],
   creator: "Ved Patel",
   publisher: "Ved Patel",
   alternates: {
-    canonical: "https://vedmpatel.me",
+    canonical: "https://vedpatel.ca/",
   },
   icons: {
     icon: [
@@ -51,12 +51,17 @@ export const metadata: Metadata = {
   },
   keywords: [
     "Ved Patel",
+    "vedpatel.ca",
     "Ontario Tech University",
+    "SEER Lab",
     "Computer Science",
-    "New Grad Software Engineer",
-    "Full-Time Software Engineer",
+    "2027 New Grad Software Engineer",
+    "2027 New Grad AI ML Engineer",
+    "Machine Learning Engineer",
     "Backend Engineer",
     "Applied AI Engineer",
+    "Multi-Agent AI",
+    "Program Comprehension",
     "Systems Programming",
     "Generative AI",
     "RAG",
@@ -64,13 +69,12 @@ export const metadata: Metadata = {
     "ChromaDB",
     "IBM watsonx.ai",
     "C++",
-    "Multi-Agent Systems",
   ],
   openGraph: {
-    title: "Ved Patel — Computer Science & Applied AI Systems",
+    title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description:
-      "Honours Computer Science student at Ontario Tech University (3.97/4.3 GPA). Grounded RAG pipelines, 18-language multi-agent systems, C++ optimization, and Cloudflare Edge architecture.",
-    url: "https://vedmpatel.me",
+      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA). Multi-agent AI for code comprehension, grounded IBM watsonx.ai RAG, C++ systems, and Cloudflare Edge architecture.",
+    url: "https://vedpatel.ca",
     siteName: "Ved Patel",
     locale: "en_CA",
     type: "profile",
@@ -87,9 +91,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ved Patel — Computer Science & Applied AI Systems",
+    title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description:
-      "Honours Computer Science student at Ontario Tech University (3.97/4.3 GPA). Grounded RAG pipelines, multi-agent verification, and C++ systems.",
+      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA). Multi-agent AI, grounded RAG pipelines, and C++ systems.",
     images: ["/ProfilePhoto.JPG"],
   },
   robots: {

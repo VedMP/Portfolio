@@ -30,7 +30,7 @@ export default function PrintResumeView() {
           <span>{PERSONAL_INFO.phone}</span>
         </div>
         <div className="text-xs space-x-2 mt-1">
-          <a href="https://vedmpatel.me" className="text-black">vedmpatel.me</a>
+          <a href="https://vedpatel.ca" className="text-black">vedpatel.ca</a>
           <span>•</span>
           <a href={PERSONAL_INFO.socials.github} className="text-black">github.com/VedMP</a>
           <span>•</span>
@@ -85,7 +85,7 @@ export default function PrintResumeView() {
           Technical Projects &amp; Systems Architecture
         </h2>
         <div className="space-y-2.5 text-xs">
-          {PROJECTS.map((proj) => (
+          {PROJECTS.slice(0, 4).map((proj) => (
             <div key={proj.id}>
               <div className="flex justify-between items-baseline font-bold">
                 <span>

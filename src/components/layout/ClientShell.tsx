@@ -68,7 +68,7 @@ export default function ClientShell({ children }: { children: ReactNode }) {
     <ToastProvider>
       <div className="min-h-screen flex flex-col w-full">
         <div
-          className="min-h-screen flex flex-col w-full"
+          className="min-h-screen flex flex-col w-full no-print"
           inert={isCommandOpen ? true : undefined}
         >
           <Navbar onOpenCommandMenu={() => setIsCommandOpen(true)} />

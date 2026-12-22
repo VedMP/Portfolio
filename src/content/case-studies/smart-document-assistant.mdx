@@ -1,0 +1,56 @@
+## Problem: Grounded Q&A Over Dense Technical PDFs
+
+General-purpose LLMs frequently hallucinate clauses, misquote numerical limits, or blend training-set assumptions into answers when queried about dense, proprietary technical PDFs. At the same time, pushing private or internal documents into hosted third-party vector SaaS platforms adds external network egress, vendor lock-in, and unnecessary data exposure.
+
+For the **IBM Generative AI Engineering Professional Certificate Capstone**, I built **Smart Document Assistant**—a local-first Retrieval-Augmented Generation (RAG) workbench that ingests uploaded PDFs in real time and constrains answers strictly to retrieved source passages.
+
+## Architecture: Chunking, Slate-125m Embeddings & Local ChromaDB
+
+The ingestion and inference pipeline is built in Python with **LangChain**, **IBM watsonx.ai**, **ChromaDB**, and **Gradio**:
+
+1. **Real-Time PDF Ingestion (Gradio UI):** Users upload a technical PDF through an interactive Gradio workbench, triggering on-demand text extraction without manual CLI preprocessing.
+2. **Boundary-Aware Chunking (`1000 / 100`):** LangChain's `RecursiveCharacterTextSplitter` segments extracted text into **1,000-character chunks** with a **100-character sliding overlap** along natural paragraph and sentence boundaries so definitions and multi-sentence specs are not severed cleanly across chunk edges.
+3. **Dense Vector Embeddings (`ibm/slate-125m-english-rtrvr`):** Both indexed document chunks and incoming user questions are embedded via IBM's Slate-125m English retrieval model on watsonx.ai.
+4. **Local Persistent Vector Store (ChromaDB):** Embeddings are persisted on-disk in a local ChromaDB index, executing top-k semantic similarity search directly inside the local runtime without external vector database egress.
+5. **Constrained Grounded Inference (`granite-3-2-8b-instruct`):** Top retrieved passages are injected into an explicit grounding prompt template instructing IBM Granite-3.2-8b-instruct to answer strictly from the retrieved context and surface uncertainty rather than fabricating unsupported claims.
+
+```python
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import Chroma
+from langchain_ibm import WatsonxEmbeddings, WatsonxLLM
+
+# 1000-char chunks with 100-char overlap retain cross-sentence definitions
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=100,
+)
+chunks = splitter.split_documents(pdf_documents)
+
+# Dense embeddings via IBM watsonx.ai Slate-125m + local on-disk ChromaDB
+embeddings = WatsonxEmbeddings(
+    model_id="ibm/slate-125m-english-rtrvr",
+    url="https://us-south.ml.cloud.ibm.com",
+    project_id=WATSONX_PROJECT_ID,
+)
+vectorstore = Chroma.from_documents(
+    documents=chunks,
+    embedding=embeddings,
+    persist_directory="./chroma_db",
+)
+
+retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
+```
+
+## Key Architectural Trade-Offs
+
+| Design Decision | Rationale | Alternative Rejected |
+| :--- | :--- | :--- |
+| Local persistent ChromaDB | Keeps uploaded PDF vector indices strictly on-disk, eliminates third-party vector SaaS egress and API billing, and simplifies reproducibility. | Hosted cloud vector databases (Pinecone / Weaviate) adding remote storage latency and external credential surface. |
+| 1000-char chunks with 100-char overlap | Balances semantic precision with enough surrounding context to preserve multi-sentence technical definitions across boundaries. | 256-char micro-chunks (fragmented semantics) or full-page chunks (diluted cosine similarity). |
+| Explicit grounding prompt on Granite-3.2-8b | Constrains inference strictly to retrieved source passages, directly reducing ungrounded hallucinations on proprietary specs. | Unconstrained open-book prompting mixing pretrained guesses with document excerpts. |
+
+## Implementation & Impact
+
+- **Verified IBM Capstone delivery:** Completed as the flagship engineering capstone for the **IBM Generative AI Engineering Professional Certificate (2026)**.
+- **End-to-end interactive workflow:** Delivered real-time PDF ingestion, persistent local vector indexing, and grounded conversational Q&A behind a clean Gradio interface.
+- **Source code:** Available on [GitHub (IBM Generative AI Engineering Capstone)](https://github.com/VedMP/IBM-Generative-AI-Engineering-Capstone-Project-Ved-Patel).

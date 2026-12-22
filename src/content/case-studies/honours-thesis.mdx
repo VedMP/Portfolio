@@ -1,0 +1,64 @@
+## Problem: Comprehension Erosion in AI-Assisted Coding
+
+Modern coding assistants and conversational "vibe coding" workflows compress the time from natural-language intent to working multi-file code. Yet speed of generation introduces a sharp engineering failure mode: **developers and CS learners routinely merge or iterate on LLM-authored code without forming an accurate mental model of its control flow, state invariants, or coupling boundaries**.
+
+When a subtle concurrency bug, security boundary error, or API regression surfaces later, passive acceptance of single-shot code generation becomes a liability:
+
+- **Illusion of competence:** Fluent prose summaries from a single chat assistant mask gaps in understanding of how modules interact at runtime.
+- **Unverified assumptions:** Standard chat interfaces optimize for immediate patch acceptance rather than checking whether the developer can predict failure modes or trace data flow across files.
+- **Prompt collapse:** Asking one monolithic prompt to simultaneously inspect a codebase, explain architecture, and quiz or verify the user leads to shallow, repetitive feedback.
+
+This Honours B.Sc. thesis—conducted inside Ontario Tech University's [Software Engineering & Education Research Lab (SEER Lab)](https://sqrlab.ca) under the supervision of **Dr. Jeremy Bradbury** and **Dr. Christopher Collins**—investigates how **multi-agent AI architectures** can actively preserve and strengthen program comprehension rather than bypassing it.
+
+## Architecture: Decoupling Structural Analysis from Comprehension Verification
+
+Rather than wrapping a single chat completion around raw source files, the research architecture separates **codebase grounding**, **pedagogical scaffolding**, and **comprehension auditing** into distinct agent contracts:
+
+1. **Structural Codebase Indexer:** Parses repository files to map module boundaries, symbol dependencies, entry points, and state transitions so downstream agents anchor questions in concrete code artifacts rather than hallucinated abstractions.
+2. **Execution-Path & Invariant Analyst:** Identifies high-leverage control paths, error-handling assumptions, and cross-module coupling where misunderstandings most frequently lead to defects.
+3. **Pedagogical Scaffolding Agent:** Translates structural findings into progressive comprehension checkpoints—prompting the developer to trace state, predict edge-case behavior, or justify an architectural choice before exposing full explanations.
+4. **Verification Auditor Agent:** Evaluates the developer's explanation against the grounded AST/symbol evidence extracted in Stage 1, flagging missed edge cases or incorrect control-flow mental models with targeted pointers back to exact functions.
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class CodeArtifact:
+    module_path: str
+    symbols: list[str]
+    invariants: list[str]
+
+class ComprehensionPipeline:
+    """Separates structural codebase grounding from pedagogical verification."""
+
+    def __init__(self, analyst_agent, scaffold_agent, verifier_agent):
+        self.analyst = analyst_agent
+        self.scaffold = scaffold_agent
+        self.verifier = verifier_agent
+
+    def run_checkpoint(self, artifact: CodeArtifact, user_explanation: str) -> dict:
+        focus = self.analyst.extract_critical_paths(artifact)
+        prompt = self.scaffold.build_checkpoint(focus)
+        audit = self.verifier.verify_mental_model(
+            artifact=artifact,
+            focus=focus,
+            explanation=user_explanation,
+        )
+        return {"checkpoint": prompt, "audit": audit}
+```
+
+## Key Architectural Trade-Offs
+
+| Design Decision | Rationale | Alternative Rejected |
+| :--- | :--- | :--- |
+| Role-specialized multi-agent loop | Prevents a single prompt from collapsing structural analysis and verification into generic file summaries; isolates failure modes per stage. | Single-pass monolithic system prompt summarizing files directly. |
+| Symbol- and path-grounded checkpoints | Ensures every verification critique references concrete functions, state invariants, and branches present in the repository. | Free-form conceptual Q&A detached from actual source code. |
+| Active mental-model interrogation | Requires developers to articulate control flow and edge cases before revising code, directly targeting passive "vibe coding" drift. | Passive line-by-line documentation generation or auto-comments. |
+
+## Research Scope & Engineering Impact
+
+This work sits at the intersection of **applied multi-agent LLM systems**, **software quality**, and **computer science education**:
+
+- **Empirical grounding:** Designed within SEER Lab's empirical software engineering framework so multi-agent scaffolding can be evaluated rigorously against single-agent baseline workflows on realistic comprehension and debugging tasks.
+- **Transferable systems pattern:** The separation between **retrieval/grounding**, **generation**, and **independent verification** mirrors the same reliability principles used in production AI engineering—treating LLM outputs and human understanding alike as claims to be verified against ground-truth artifacts.
+- **Engineering discipline:** Directly informs how I design AI developer tooling for 2027 New-Grad AI / ML & Software Engineering teams: optimizing not only for code-generation throughput, but for long-term maintainability, debuggability, and engineer ownership.

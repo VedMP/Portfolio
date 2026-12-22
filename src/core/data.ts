@@ -1,13 +1,14 @@
 /**
  * @file data.ts
  * @description Centralized, factually verified data repository for Ved Patel.
- * 100% aligned with official Resume & Ontario Tech University Transcript:
+ * 100% aligned with official Resume, Ontario Tech University Transcript, and SEER Lab profile:
  * - Cumulative GPA: 3.97 / 4.3 (75 earned credit hours)
  * - President's List (Fall 2023, Winter 2024, Fall 2024, Winter 2025) & Dean's List (Fall 2025)
+ * - Honours Thesis Researcher, SEER Lab (sqrlab.ca), supervised by Dr. Jeremy Bradbury & Dr. Christopher Collins
  * - Smart Document Assistant (IBM Capstone — 1000-char chunks, 100-char overlap)
  * - Polyglot Tutor (HackHive 2026 — 18 languages, 36-hour sprint)
  * - Electronic Arts Software Engineering Job Simulation (Forage, Oct 2025 — C++, UML, Memory Optimization)
- * - vedmpatel.me Edge Architecture (Next.js 16 Static Export + Cloudflare Pages V8 Functions)
+ * - vedpatel.ca Edge Architecture (Next.js 16 Static Export + Cloudflare Pages V8 Functions + Turnstile + Resend)
  * - IBM Generative AI Engineering Professional Certificate (Coursera / IBM, 2026)
  */
 
@@ -22,19 +23,20 @@ import {
 export const PERSONAL_INFO = {
   name: "Ved Patel",
   fullName: "Ved M. Patel",
-  role: "CS & Applied AI Systems",
-  headline: "Honours Computer Science @ Ontario Tech · Systems & Applied AI",
+  role: "2027 New-Grad AI / ML & Software Engineer",
+  headline: "2027 New-Grad AI & Software Engineering · Honours CS @ Ontario Tech",
   subheadline:
-    "Honours Computer Science student at Ontario Tech University (3.97/4.3 GPA) building grounded retrieval systems, multi-agent backends, and memory-conscious C++ and web software.",
+    "Honours Computer Science student & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA) targeting 2027 New-Grad AI / ML and Software Engineering roles—building multi-agent systems, grounded RAG pipelines, and memory-conscious C++ and edge software.",
   bioDetail:
-    "My coursework sits close to the metal—A+ marks in Systems Programming, Computer Architecture, Data Structures, and Software Design—and my builds apply that same discipline to generative AI: semantic PDF retrieval with IBM watsonx.ai & ChromaDB, an 18-language multi-agent tutor built in 36 hours, and C++ memory optimization for an EA Sports simulation.",
+    "My coursework sits close to the metal—A+ marks in Systems Programming, Computer Architecture, Data Structures, and Software Design—and my research and builds apply that discipline to applied AI: an Honours Thesis on multi-agent AI for code comprehension at SEER Lab, semantic PDF retrieval with IBM watsonx.ai & ChromaDB, an 18-language multi-agent tutor built in 36 hours, and C++ memory optimization.",
   location: "Scarborough / Oshawa, ON, Canada",
   shortLocation: "Scarborough / GTA, ON",
   institution: "Ontario Tech University",
   degree: "Honours Bachelor of Science in Computer Science",
   gpa: "3.97 / 4.3",
   academicStanding: "4× President's List (2023–25) · Dean's List (Fall 2025)",
-  availability: "Seeking Full-Time New Grad Roles · Starting April / May 2027",
+  availability:
+    "2027 New-Grad AI / ML & Software Engineering · Starting April / May 2027",
   graduation: "April 2027",
   email: "vedmpatel2005@gmail.com",
   phone: "+1 (647) 771-7973",
@@ -49,9 +51,102 @@ export const PERSONAL_INFO = {
 
 export const PROJECTS: Project[] = [
   {
+    id: "honours-thesis",
+    slug: "honours-thesis",
+    caseStudySlug: "honours-thesis",
+    number: "01",
+    year: "2026–2027",
+    title: "Multi-Agent AI for Code Comprehension",
+    subtitle: "Honours B.Sc. Thesis · SEER Lab @ Ontario Tech University",
+    context:
+      "Undergraduate Honours Thesis conducted in the Software Engineering & Education Research Lab (SEER Lab) under the supervision of Dr. Jeremy Bradbury and Dr. Christopher Collins.",
+    problem:
+      "Conversational and AI-assisted 'vibe coding' workflows accelerate code generation, but passive acceptance of single-shot completions erodes developers' mental models—leaving engineers unable to reason about invariants, control flow, or failure modes when debugging or extending unfamiliar code.",
+    solution:
+      "Designing a multi-agent AI architecture that separates structural codebase analysis from pedagogical comprehension scaffolding and verification checks, guiding developers to interrogate architecture, data flow, and edge cases rather than blindly accepting generated patches.",
+    architecture: {
+      pipeline: [
+        "Repository ingestion and structural AST / dependency-boundary decomposition",
+        "Context-indexing agent extracting module responsibilities, state transitions, and call paths",
+        "Pedagogical scaffolding agent generating targeted comprehension checkpoints instead of answer dumps",
+        "Verification agent auditing developer explanations against concrete source symbols and invariants",
+        "Empirical evaluation protocol measuring comprehension depth against single-pass LLM baselines",
+      ],
+      keyDecisions: [
+        "Separating structural code inspection from comprehension questioning prevents a single prompt from collapsing into generic summarization",
+        "Grounding every explanation prompt in concrete symbols and control-flow paths keeps feedback verifiable against the underlying repository",
+        "Structuring evaluation inside SEER Lab pairs software engineering analysis with evidence-backed CS education methodology",
+      ],
+      modelsOrEmbeddings: [
+        "Multi-Agent LLM Orchestration",
+        "AST / Structural Context Retrieval",
+      ],
+      backendFramework: "Python / Multi-Agent Orchestration",
+    },
+    tradeoffs: [
+      {
+        decision: "Role-specialized multi-agent pipeline over single-prompt code explanation",
+        rationale:
+          "Decoupling symbol retrieval, scaffolding generation, and explanation verification mitigates confirmation bias and keeps prompts auditable.",
+        alternativeConsidered:
+          "Single-pass chat assistant summarizing files on demand (lower latency, but encourages passive reading without active comprehension checks).",
+      },
+      {
+        decision: "Targeted architectural interrogation over full-file prose dumps",
+        rationale:
+          "Focuses developer attention on high-leverage coupling points, invariants, and edge cases rather than verbose line-by-line narration.",
+        alternativeConsidered:
+          "Static auto-generated docstrings detached from interactive debugging or modification tasks.",
+      },
+    ],
+    metrics: [
+      { label: "Lab", value: "SEER Lab", detail: "Ontario Tech University" },
+      { label: "Supervisors", value: "Bradbury · Collins", detail: "Honours Thesis" },
+      { label: "Focus", value: "Multi-Agent", detail: "Code comprehension" },
+    ],
+    codeSnippet: {
+      title: "Multi-Agent Comprehension Checkpoint Contract",
+      language: "python",
+      description:
+        "Decoupled structural analysis, pedagogical checkpointing, and mental-model verification stages.",
+      code: `from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class CodeArtifact:
+    module_path: str
+    symbols: list[str]
+    invariants: list[str]
+
+class ComprehensionPipeline:
+    """Separates structural codebase grounding from pedagogical verification."""
+    def __init__(self, analyst_agent, scaffold_agent, verifier_agent):
+        self.analyst = analyst_agent
+        self.scaffold = scaffold_agent
+        self.verifier = verifier_agent
+
+    def run_checkpoint(self, artifact: CodeArtifact, user_explanation: str) -> dict:
+        focus = self.analyst.extract_critical_paths(artifact)
+        prompt = self.scaffold.build_checkpoint(focus)
+        audit = self.verifier.verify_mental_model(artifact, focus, user_explanation)
+        return {"checkpoint": prompt, "audit": audit}`,
+    },
+    tags: [
+      "Python",
+      "Multi-Agent Systems",
+      "LLM Orchestration",
+      "Program Comprehension",
+      "Software Engineering Research",
+    ],
+    category: "AI & Systems",
+    liveUrl: "https://sqrlab.ca",
+    featured: true,
+    visualType: "multi-agent-comprehension",
+  },
+  {
     id: "smart-document-assistant",
     slug: "smart-document-assistant",
-    number: "01",
+    caseStudySlug: "smart-document-assistant",
+    number: "02",
     year: "2026",
     title: "Smart Document Assistant",
     subtitle: "IBM Generative AI Engineering Capstone",
@@ -141,7 +236,8 @@ vectorstore = Chroma.from_documents(
   {
     id: "polyglot-tutor",
     slug: "polyglot-tutor",
-    number: "02",
+    caseStudySlug: "polyglot-tutor",
+    number: "03",
     year: "Jan 2026",
     title: "Polyglot Tutor",
     subtitle: "HackHive 2026 · 36-Hour Hackathon MVP",
@@ -231,7 +327,7 @@ class VerificationLoop:
   {
     id: "ea-sports-simulation",
     slug: "ea-sports-simulation",
-    number: "03",
+    number: "04",
     year: "Oct 2025",
     title: "EA Sports C++ Feature & Memory Optimization",
     subtitle: "Electronic Arts Software Engineering Simulation (Forage)",
@@ -316,30 +412,30 @@ private:
   {
     id: "portfolio-edge-architecture",
     slug: "portfolio-edge-architecture",
-    number: "04",
+    number: "05",
     year: "2026",
-    title: "vedmpatel.me Edge Architecture",
-    subtitle: "Cloudflare Pages · Next.js 16 Static Export & V8 Functions",
+    title: "vedpatel.ca Edge Architecture",
+    subtitle: "Cloudflare Pages · Next.js 16 Static Export, Turnstile & Resend",
     context:
-      "Production personal engineering site engineered for fast global delivery, strict browser security policies, and zero third-party tracking bloat.",
+      "Production personal engineering site engineered for fast global delivery, fail-closed edge contact delivery, strict browser security policies, and MDX technical case studies.",
     problem:
-      "Typical student portfolios ship bloated client bundles with broken mobile layouts, unhardened headers, and third-party form widgets that leak recruiter data.",
+      "Typical student portfolios ship bloated client bundles, unhardened headers, and broken or leaky contact forms that either drop messages silently or accept arbitrary cross-site spam.",
     solution:
-      "Built a statically exported Next.js 16 + React 19 application deployed on Cloudflare Pages with a custom V8 Edge Function (/api/contact), hardened CSP/HSTS/COOP/COEP headers, self-hosted typography, and a print-optimized single-page ATS resume stylesheet.",
+      "Built a statically exported Next.js 16 + React 19 + MDX application deployed on Cloudflare Pages with a fail-closed V8 Edge Function (/api/contact) enforcing Turnstile hostname-pinned verification and Resend REST API delivery, hardened CSP/HSTS/COOP/CORP headers, and an ATS print resume stylesheet.",
     architecture: {
       pipeline: [
-        "Next.js 16 static export (output: export) with React Compiler optimizations",
-        "Self-hosted Google Fonts bundled cleanly under strict font-src 'self' CSP",
-        "Cloudflare Pages global CDN with hardened _headers (HSTS, CSP, COOP, COEP)",
+        "Next.js 16 static export (output: export) + @next/mdx case studies with React Compiler",
+        "Self-hosted Geist typography bundled cleanly under strict font-src 'self' CSP",
+        "Cloudflare Pages global CDN with _headers (HSTS, Turnstile-scoped CSP, immutable /_next/static/*)",
         "Serverless Cloudflare Pages Function (/functions/api/contact.ts) on V8 isolates",
-        "Origin allowlisting, 10 KB payload cap, control-char stripping, and honeypot filtering",
+        "Strict origin + Sec-Fetch-Site isolation, 10 KB cap, Turnstile siteverify, and Resend REST delivery",
       ],
       keyDecisions: [
         "Static export + Edge Function achieves near-instant CDN delivery without maintaining an always-on Node server",
-        "Zero-dependency honeypot + strict RFC input bounds stop automated spam without invasive CAPTCHA widgets",
-        "Dedicated @media print ATS stylesheet generates a clean black-and-white resume straight from the browser",
+        "Fail-closed Cloudflare Turnstile verification with hostname pinning plus honeypot short-circuit stops automated spam while protecting Resend quota",
+        "Single-line CRLF stripping and HTML entity escaping prevent email header injection and inbox HTML injection",
       ],
-      backendFramework: "Cloudflare Pages Functions (V8 Edge Runtime)",
+      backendFramework: "Cloudflare Pages Functions (V8 Edge Runtime) + Resend",
     },
     tradeoffs: [
       {
@@ -347,55 +443,55 @@ private:
         rationale:
           "Zero server maintenance, instant global caching, and isolated serverless intake strictly where dynamic POST handling is needed.",
         alternativeConsidered:
-          "Always-on SSR server adding cold starts and hosting overhead for mostly static portfolio content.",
+          "Always-on SSR server adding cold starts and hosting overhead for static portfolio and MDX content.",
       },
       {
-        decision: "Honeypot + origin validation over third-party CAPTCHA scripts",
+        decision: "Cloudflare Turnstile + Resend REST API over third-party form SaaS embeds",
         rationale:
-          "Preserves privacy, keeps strict CSP clean, and avoids third-party JS bloat on the contact page.",
+          "Keeps full control over origin allowlists, 10 KB payload bounds, hostname validation, and zero third-party tracking cookies.",
         alternativeConsidered:
-          "Embedded external CAPTCHA iframes degrading load speed and UX.",
+          "Embedded third-party form widgets introducing opaque data handling and looser CSP allowances.",
       },
     ],
     metrics: [
       { label: "Delivery", value: "Static + V8", detail: "Cloudflare Pages Edge" },
-      { label: "Headers", value: "CSP + HSTS", detail: "COOP / COEP / Nosniff" },
-      { label: "Trackers", value: "Zero", detail: "Self-hosted fonts & honeypot" },
+      { label: "Intake", value: "Turnstile + Resend", detail: "Fail-closed edge API" },
+      { label: "Headers", value: "CSP + HSTS", detail: "COOP / CORP / Nosniff" },
     ],
     codeSnippet: {
-      title: "Hardened Cloudflare Pages Edge Intake (/api/contact)",
+      title: "Fail-Closed Edge Contact Intake (/api/contact)",
       language: "typescript",
       description:
-        "V8 Edge Function enforcing origin allowlists, 10 KB payload bounds, control-character sanitization, and silent honeypot filtering.",
-      code: `export async function onRequestPost(context: { request: Request }) {
-  const origin = context.request.headers.get("origin");
-  if (origin && !isOriginAllowed(origin)) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
+        "V8 Edge Function enforcing origin & Fetch Metadata isolation, 10 KB byte caps, honeypot short-circuit, Turnstile hostname verification, and escaped Resend delivery.",
+      code: `export async function onRequestPost(context: { request: Request; env?: ContactEnv }) {
+  const { request, env } = context;
+  const origin = request.headers.get("origin");
+  if ((origin && !isOriginAllowed(origin, request.url, env)) || isCrossSiteWithoutAllowedOrigin(request, env)) {
+    return jsonResponse({ success: false, code: "FORBIDDEN_ORIGIN" }, 403, headers);
   }
 
-  const contentLength = parseInt(context.request.headers.get("content-length") || "0", 10);
-  if (contentLength > 10240) {
-    return new Response(JSON.stringify({ error: "Payload exceeds 10 KB" }), { status: 413 });
+  if (!env?.TURNSTILE_SECRET_KEY?.trim() || !env?.RESEND_API_KEY?.trim()) {
+    return jsonResponse({ success: false, code: "SERVICE_UNAVAILABLE" }, 503, headers);
   }
 
-  const body = await context.request.json();
-  if (body.honeypot?.trim()) {
-    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  const verified = await verifyTurnstileToken(token, request, env);
+  if (!verified) {
+    return jsonResponse({ success: false, code: "TURNSTILE_FAILED" }, 403, headers);
   }
-  return validateAndAcknowledge(body, origin);
+  return deliverViaResend({ name, email, message }, env, headers);
 }`,
     },
     tags: [
       "Next.js 16",
       "React 19",
       "TypeScript",
-      "Tailwind CSS v4",
+      "MDX",
       "Cloudflare Pages",
       "Edge Functions",
     ],
     category: "Full Stack & Edge",
     githubUrl: "https://github.com/VedMP/Portfolio",
-    liveUrl: "https://vedmpatel.me",
+    liveUrl: "https://vedpatel.ca",
     featured: true,
     image: "/projects/Portfolio.png",
     visualType: "edge-topology",
@@ -403,6 +499,28 @@ private:
 ];
 
 export const EXPERIENCES: ExperienceItem[] = [
+  {
+    id: "seer-lab-thesis",
+    type: "research",
+    title: "Undergraduate Honours Thesis Researcher (Multi-Agent AI & Code Comprehension)",
+    institution: "SEER Lab — Ontario Tech University",
+    institutionUrl: "https://sqrlab.ca",
+    location: "Oshawa, ON, Canada",
+    period: "2026 – Present",
+    metrics: "Supervised by Dr. Jeremy Bradbury & Dr. Christopher Collins",
+    highlights: [
+      "Conducting Honours B.Sc. thesis research in the Software Engineering & Education Research Lab (SEER Lab) on multi-agent AI systems and program comprehension in AI-assisted coding workflows.",
+      "Investigating how specialized agent architectures can scaffold developer mental models, invariant reasoning, and code verification compared to single-shot LLM generation.",
+      "Designing reproducible multi-agent pipelines and evaluation protocols grounded in empirical software engineering and CS education methodology.",
+    ],
+    skills: [
+      "Python",
+      "Multi-Agent Systems",
+      "LLM Orchestration",
+      "Program Comprehension",
+      "Software Engineering Research",
+    ],
+  },
   {
     id: "ontario-tech-cs",
     type: "education",
@@ -492,7 +610,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     name: "AI & Data Engineering",
-    description: "RAG architectures, vector indexing, LLM orchestration, and scientific Python.",
+    description: "Multi-agent orchestration, RAG architectures, vector indexing, and scientific Python.",
     skills: [
       "LangChain",
       "IBM watsonx.ai",
@@ -500,6 +618,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       "OpenAI API",
       "Gemini API",
       "RAG",
+      "Multi-Agent Systems",
       "NumPy",
       "Pandas",
       "Scikit-learn",
@@ -507,12 +626,12 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     name: "Web & API Frameworks",
-    description: "Production React/Next.js frontends and lightweight Python REST services.",
-    skills: ["Next.js 16", "React 19", "Flask", "Gradio", "Tailwind CSS v4", "REST APIs"],
+    description: "Production React/Next.js frontends, MDX documentation, and Python REST services.",
+    skills: ["Next.js 16", "React 19", "MDX", "Flask", "Gradio", "Tailwind CSS v4", "REST APIs"],
   },
   {
     name: "Systems & Tooling",
-    description: "Version control, Linux workflows, modeling, and edge deployment.",
+    description: "Version control, Linux workflows, modeling, and Cloudflare edge deployment.",
     skills: [
       "Linux",
       "Git",

@@ -2,8 +2,6 @@
   # ─── Transport & Origin ─────────────────────────────────────────────────────
   # HSTS: 2-year max-age, include subdomains, request browser preload-list inclusion
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-
-  # Block all mixed (HTTP) sub-resources even when served over HTTPS
   X-DNS-Prefetch-Control: on
 
   # ─── Framing & Content-Type ─────────────────────────────────────────────────
@@ -17,32 +15,28 @@
   X-Permitted-Cross-Domain-Policies: none
 
   # ─── Referrer ───────────────────────────────────────────────────────────────
-  # Send full URL for same-origin; only origin (no path) for cross-origin navigations
-  # Matches the modern browser default and OWASP recommendation
   Referrer-Policy: strict-origin-when-cross-origin
 
-  # ─── Cross-Origin Isolation (Spectre mitigations) ───────────────────────────
-  # Prevents cross-origin windows / tabs from accessing window.opener on this page
-  # (mitigates reverse-tabnapping and Spectre side-channel attacks)
+  # ─── Cross-Origin Isolation ─────────────────────────────────────────────────
+  # Prevents cross-origin windows / tabs from accessing window.opener (mitigates tabnapping)
   Cross-Origin-Opener-Policy: same-origin
 
-  # Requires all sub-resources to opt in to cross-origin loading (enables COOP isolation)
-  Cross-Origin-Embedder-Policy: require-corp
-
-  # Prevents other origins from loading resources from this site via <img>, fetch, etc.
+  # Prevents other origins from embedding first-party resources via <img>, fetch, etc.
   Cross-Origin-Resource-Policy: same-origin
 
+  # NOTE: Cross-Origin-Embedder-Policy: require-corp is intentionally omitted because
+  # this site does not require SharedArrayBuffer and require-corp blocks Cloudflare Turnstile's
+  # cross-origin challenge iframe from https://challenges.cloudflare.com.
+
   # ─── Content Security Policy ────────────────────────────────────────────────
-  # NOTE: 'unsafe-inline' on script-src is required because Next.js static export
-  # injects inline <script> tags for React hydration. Removing it would break the site.
-  # The risk is compensated by:
-  #   - object-src 'none'  → blocks Flash/plugin-based XSS escalation
-  #   - base-uri 'self'    → blocks <base> tag injection (prevents relative URL hijacking)
-  #   - frame-ancestors 'none' → prevents clickjacking (supersedes X-Frame-Options)
-  #   - form-action 'self' → allows form submission within same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://ajax.cloudflare.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; block-all-mixed-content
+  # NOTE: 'unsafe-inline' on script-src is required for Next.js static export hydration scripts
+  # and the anti-FOUC theme bootstrap script. Compensated by object-src 'none', base-uri 'none',
+  # frame-ancestors 'none', form-action 'self', and explicit Turnstile frame-src scoping.
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
   # ─── Permissions Policy ─────────────────────────────────────────────────────
-  # Explicitly deny access to all sensitive browser APIs this site does not use.
-  # interest-cohort=() opts out of Google's FLoC/Topics API tracking.
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), ambient-light-sensor=(), interest-cohort=()
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: same-origin

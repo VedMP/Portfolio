@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     "Honours B.Sc. in Computer Science at Ontario Tech University (3.97/4.3 GPA), HackHive 2026 backend engineering, and Electronic Arts C++ memory optimization simulation.",
   alternates: {
-    canonical: "https://vedmpatel.me/experience/",
+    canonical: "https://vedpatel.ca/experience/",
   },
 };
 

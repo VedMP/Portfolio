@@ -8,7 +8,8 @@
  */
 
 import { useState } from "react";
-import { ArrowUpRight, Copy, Check, FileText, Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Copy, Check, Download, FileText, Search } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { PERSONAL_INFO } from "@/core/data";
 import { useToast } from "@/components/ui/Toast";
@@ -16,10 +17,16 @@ import { useToast } from "@/components/ui/Toast";
 const SUMMARY_METRICS = [
   { label: "Cumulative GPA", value: "3.97 / 4.30", detail: "75 credits" },
   { label: "Systems Core", value: "6× A+", detail: "OS · Arch · DSA" },
-  { label: "New Grad Start", value: "Apr 2027", detail: "Full-Time SWE" },
+  { label: "2027 New-Grad", value: "Apr 2027", detail: "AI / ML & SWE" },
 ];
 
 const SPEC_ROWS = [
+  {
+    label: "Honours Thesis",
+    value: "Multi-Agent AI for Code Comprehension",
+    detail: "SEER Lab · Dr. Bradbury & Dr. Collins",
+    href: "/projects/honours-thesis/",
+  },
   {
     label: "Academic Standing",
     value: "4× President's List · Dean's List",
@@ -45,12 +52,6 @@ const SPEC_ROWS = [
     detail: "Contiguous Memory Layout · Cloudflare V8 Isolates",
     href: "#project-ea-sports-simulation",
     projectId: "ea-sports-simulation",
-  },
-  {
-    label: "Certification",
-    value: "IBM Generative AI Engineering (2026)",
-    detail: "Capstone: Smart Document Assistant (Granite + Slate)",
-    href: "#experience",
   },
 ];
 
@@ -117,7 +118,8 @@ export default function Hero() {
               rel="noopener noreferrer"
               className="btn-primary px-4 py-2 text-xs sm:text-[13px]"
             >
-              <span>Resume (PDF)</span>
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Download Resume (PDF)</span>
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
 
@@ -195,7 +197,7 @@ export default function Hero() {
               href="#projects"
               className="inline-flex items-center gap-1 text-accent hover:underline font-medium"
             >
-              <span>Inspect 4 builds ↓</span>
+              <span>Inspect 5 builds &amp; 3 case studies ↓</span>
             </a>
           </div>
         </div>
@@ -227,13 +229,9 @@ export default function Hero() {
           </div>
 
           <dl className="divide-y divide-border text-xs">
-            {SPEC_ROWS.map((row) => (
-              <div key={row.label}>
-                <a
-                  href={row.href}
-                  onClick={() => handleSpecLinkClick(row.projectId)}
-                  className="group block px-4 py-3 hover:bg-surface-subtle/60 transition-colors"
-                >
+            {SPEC_ROWS.map((row) => {
+              const rowContent = (
+                <>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-[11px] font-medium text-subtle">
                       {row.label}
@@ -249,9 +247,30 @@ export default function Hero() {
                   <dd className="font-mono text-[11px] text-muted mt-0.5">
                     {row.detail}
                   </dd>
-                </a>
-              </div>
-            ))}
+                </>
+              );
+
+              return (
+                <div key={row.label}>
+                  {row.href.startsWith("/") ? (
+                    <Link
+                      href={row.href}
+                      className="group block px-4 py-3 hover:bg-surface-subtle/60 transition-colors"
+                    >
+                      {rowContent}
+                    </Link>
+                  ) : (
+                    <a
+                      href={row.href}
+                      onClick={() => handleSpecLinkClick(row.projectId)}
+                      className="group block px-4 py-3 hover:bg-surface-subtle/60 transition-colors"
+                    >
+                      {rowContent}
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </dl>
         </aside>
       </div>

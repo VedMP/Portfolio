@@ -6,6 +6,7 @@
  * HackHive 2026 hackathon sprint, Electronic Arts C++ job simulation, and IBM certificate.
  */
 
+import Link from "next/link";
 import { ArrowUpRight, Award } from "lucide-react";
 import { EXPERIENCES, CERTIFICATES } from "@/core/data";
 
@@ -111,19 +112,12 @@ export default function Experience() {
               ))}
             </div>
           </div>
-          <a
-            href="#project-smart-document-assistant"
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("portfolio:select-project", {
-                  detail: { projectId: "smart-document-assistant" },
-                })
-              )
-            }
+          <Link
+            href="/projects/smart-document-assistant/"
             className="text-xs font-medium text-accent hover:underline shrink-0"
           >
-            View Capstone Build ↓
-          </a>
+            Read Capstone Case Study →
+          </Link>
         </div>
       </div>
     </section>

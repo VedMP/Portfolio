@@ -3,12 +3,14 @@
 /**
  * @file Contact.tsx
  * @description Direct contact coordinates, downloadable vCard (.vcf), and hardened
- * New Grad inquiry form backed by Cloudflare Pages Function (/api/contact). Enforces
- * post-interaction validation (:user-invalid + aria-invalid), honeypot filtering,
- * and a 1-click pre-filled mailto fallback when offline or in static previews.
+ * 2027 New-Grad inquiry form backed by Cloudflare Pages Function (/api/contact) with
+ * Cloudflare Turnstile verification and Resend REST delivery. Enforces post-interaction
+ * validation (:user-invalid + aria-invalid), honeypot filtering, and a 1-click pre-filled
+ * mailto fallback whenever verification or delivery is unavailable.
  */
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 import {
   Mail,
   Send,
@@ -21,15 +23,40 @@ import {
   UserCheck,
   AlertCircle,
   ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { PERSONAL_INFO } from "@/core/data";
 import { ContactSubmissionPayload } from "@/core/types";
 import { useToast } from "@/components/ui/Toast";
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          theme?: "light" | "dark" | "auto";
+          callback?: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
+
 type FieldName = "name" | "email" | "message";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN =
+  /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+const TURNSTILE_SITE_KEY =
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+const TURNSTILE_SCRIPT_SRC =
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 function validateField(field: FieldName, value: string): string | null {
   const trimmed = value.trim();
@@ -68,7 +95,118 @@ export default function Contact() {
     "idle" | "success" | "error"
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileLoadError, setTurnstileLoadError] = useState(false);
+
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const { resolvedTheme } = useTheme();
   const { toast } = useToast();
+
+  const turnstileTheme: "light" | "dark" =
+    resolvedTheme === "dark" ? "dark" : "light";
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+
+    let cancelled = false;
+
+    const mountWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) {
+        return;
+      }
+      if (widgetIdRef.current) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // Ignore stale widget handle
+        }
+        widgetIdRef.current = null;
+        queueMicrotask(() => {
+          if (!cancelled) {
+            setTurnstileToken("");
+          }
+        });
+      }
+
+      widgetIdRef.current = window.turnstile.render(
+        turnstileContainerRef.current,
+        {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: turnstileTheme,
+          callback: (token: string) => {
+            if (!cancelled) {
+              setTurnstileToken(token);
+              setTurnstileLoadError(false);
+            }
+          },
+          "expired-callback": () => {
+            if (!cancelled) {
+              setTurnstileToken("");
+            }
+          },
+          "error-callback": () => {
+            if (!cancelled) {
+              setTurnstileToken("");
+              setTurnstileLoadError(true);
+            }
+          },
+        }
+      );
+    };
+
+    if (window.turnstile) {
+      mountWidget();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>(
+        `script[src="${TURNSTILE_SCRIPT_SRC}"]`
+      );
+      if (!script) {
+        script = document.createElement("script");
+        script.src = TURNSTILE_SCRIPT_SRC;
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+
+      const handleLoad = () => mountWidget();
+      const handleError = () => {
+        script?.remove();
+        if (!cancelled) {
+          setTurnstileLoadError(true);
+        }
+      };
+
+      script.addEventListener("load", handleLoad);
+      script.addEventListener("error", handleError);
+
+      return () => {
+        cancelled = true;
+        script?.removeEventListener("load", handleLoad);
+        script?.removeEventListener("error", handleError);
+        if (widgetIdRef.current && window.turnstile) {
+          try {
+            window.turnstile.remove(widgetIdRef.current);
+          } catch {
+            // Ignore cleanup failure
+          }
+          widgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      if (widgetIdRef.current && window.turnstile) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // Ignore cleanup failure
+        }
+        widgetIdRef.current = null;
+      }
+    };
+  }, [turnstileTheme]);
 
   const nameError =
     touched.name || submitAttempted
@@ -85,7 +223,7 @@ export default function Contact() {
 
   const buildMailtoHref = () => {
     const subject = encodeURIComponent(
-      `New Grad SWE Inquiry — ${formData.name.trim() || "Portfolio Contact"}`
+      `2027 New-Grad Inquiry — ${formData.name.trim() || "Portfolio Contact"}`
     );
     const body = encodeURIComponent(
       `${formData.message.trim()}\n\n— ${formData.name.trim()}${formData.email.trim() ? ` (${formData.email.trim()})` : ""}`
@@ -113,8 +251,8 @@ export default function Contact() {
       `ORG:${PERSONAL_INFO.institution}`,
       `EMAIL;TYPE=INTERNET,PREF:${PERSONAL_INFO.email}`,
       `TEL;TYPE=CELL:${PERSONAL_INFO.phone}`,
-      `URL:https://vedmpatel.me`,
-      `NOTE:Honours CS student (${PERSONAL_INFO.gpa} GPA). Full-Time New Grad April 2027. RAG, Multi-Agent Systems & C++.`,
+      `URL:https://vedpatel.ca`,
+      `NOTE:Honours CS student (${PERSONAL_INFO.gpa} GPA). 2027 New-Grad AI / ML & Software Engineering. Multi-Agent AI, RAG & C++.`,
       "END:VCARD",
     ].join("\r\n");
 
@@ -128,6 +266,17 @@ export default function Contact() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     toast("Downloaded contact card (.vcf)");
+  };
+
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    if (widgetIdRef.current && window.turnstile) {
+      try {
+        window.turnstile.reset(widgetIdRef.current);
+      } catch {
+        // Ignore reset failure if widget unmounted
+      }
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -148,6 +297,23 @@ export default function Contact() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setSubmitStatus("error");
+      setErrorMessage(
+        "Please complete the Cloudflare security check above before sending, or open a pre-filled email draft below."
+      );
+      turnstileContainerRef.current?.focus();
+      return;
+    }
+
+    if (!TURNSTILE_SITE_KEY) {
+      setSubmitStatus("error");
+      setErrorMessage(
+        "Direct form delivery is not enabled in this static preview — use the pre-filled email button below so your note isn't lost."
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus("idle");
     setErrorMessage("");
@@ -156,30 +322,37 @@ export default function Contact() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          turnstileToken,
+        }),
       });
 
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
 
       if (res.ok && data.success) {
         setSubmitStatus("success");
         setFormData({ name: "", email: "", message: "", honeypot: "" });
         setTouched({ name: false, email: false, message: false });
         setSubmitAttempted(false);
-        toast("Message sent successfully");
+        toast("Message delivered to Ved Patel");
       } else {
         setSubmitStatus("error");
         setErrorMessage(
           data.error ||
-            "Unable to send message right now. Use the pre-filled email button below to contact Ved directly."
+            "Unable to deliver message right now. Use the pre-filled email button below to contact Ved directly."
         );
       }
     } catch {
       setSubmitStatus("error");
       setErrorMessage(
-        "Edge API unreachable in static preview — open a pre-filled email draft below so your note isn't lost."
+        "Edge API unreachable right now — open a pre-filled email draft below so your note isn't lost."
       );
     } finally {
+      resetTurnstile();
       setIsSubmitting(false);
     }
   };
@@ -193,11 +366,11 @@ export default function Contact() {
       <div className="space-y-8">
         <div className="space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Direct Contact &amp; Full-Time New Grad Inquiries
+            Direct Contact &amp; 2027 New-Grad Inquiries
           </h2>
           <p className="text-sm text-muted max-w-[65ch] leading-relaxed">
-            Graduating in April 2027 and actively seeking full-time New Grad
-            Software Engineering, Backend, Systems, and Applied AI roles
+            Graduating in April 2027 and actively seeking full-time 2027
+            New-Grad AI / ML, Software Engineering, Backend, and Systems roles
             starting April / May 2027. Fast responses by email or LinkedIn.
           </p>
         </div>
@@ -335,11 +508,13 @@ export default function Contact() {
               Send a Direct Note
             </h3>
             <p className="text-xs text-muted mt-1 mb-5">
-              Direct inquiry for full-time New Grad (Spring 2027) engineering
-              roles. All fields are required.
+              Direct inquiry for full-time 2027 New-Grad AI / ML &amp; Software
+              Engineering roles. All fields are required.
             </p>
 
             <form
+              action="/api/contact"
+              method="POST"
               onSubmit={handleSubmit}
               aria-labelledby="contact-form-heading"
               noValidate
@@ -485,7 +660,7 @@ export default function Contact() {
                   aria-describedby={
                     messageError ? "message-hint message-error" : "message-hint"
                   }
-                  placeholder="Hi Ved — reaching out regarding a full-time New Grad Software Engineering, Systems, or Applied AI role starting in Spring 2027…"
+                  placeholder="Hi Ved — reaching out regarding a 2027 New-Grad AI / ML or Software Engineering role starting in Spring 2027…"
                   value={formData.message}
                   onBlur={() =>
                     setTouched((prev) => ({ ...prev, message: true }))
@@ -508,14 +683,49 @@ export default function Contact() {
                 )}
               </div>
 
+              {/* Cloudflare Turnstile Verification Slot */}
+              {TURNSTILE_SITE_KEY ? (
+                <div className="space-y-1.5">
+                  <div
+                    ref={turnstileContainerRef}
+                    tabIndex={-1}
+                    aria-label="Cloudflare Turnstile human verification"
+                    className="min-h-[65px] focus:outline-none"
+                  />
+                  {turnstileLoadError && (
+                    <p className="text-xs text-muted flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" aria-hidden="true" />
+                      <span>
+                        Security widget could not load (e.g., strict network filter). You can send your note directly via{" "}
+                        <a href={buildMailtoHref()} className="text-accent underline">
+                          pre-filled email
+                        </a>
+                        .
+                      </span>
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-[11px] text-subtle flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
+                  <span>
+                    Turnstile key not configured in this preview build. Prefer email?{" "}
+                    <a href={buildMailtoHref()} className="text-accent hover:underline">
+                      Open a pre-filled draft
+                    </a>
+                    .
+                  </span>
+                </p>
+              )}
+
               <div aria-live="polite">
                 {submitStatus === "success" && (
                   <div
                     role="status"
                     className="p-3.5 rounded-lg bg-accent-soft border border-accent font-mono text-xs text-foreground"
                   >
-                    Message received securely. Thank you — Ved will respond
-                    shortly.
+                    Message delivered directly to Ved Patel. Thank you — I will
+                    respond shortly.
                   </div>
                 )}
 

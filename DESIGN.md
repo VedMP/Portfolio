@@ -1,4 +1,4 @@
-# Design System — Technical Monograph (`vedmpatel.me`)
+# Design System — Technical Monograph (`vedpatel.ca`)
 
 ## Visual World & Aesthetic Principles
 - **Identity:** Precision-engineered Computer Science dossier inspired by technical documentation monographs and high-craft engineering sites (clear hierarchy, zero decorative gradients, zero AI-slop templates).

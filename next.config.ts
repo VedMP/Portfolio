@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
+import createMDX from "@next/mdx";
 
 const nextConfig: NextConfig = {
+  /**
+   * Include MDX files alongside TypeScript/JavaScript pages and modules
+   */
+  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
+
   /**
    * React Compiler for automatic optimizations
    */
@@ -13,7 +19,7 @@ const nextConfig: NextConfig = {
 
   /**
    * Trailing Slash - Required for Cloudflare Pages
-   * Ensures proper routing for static sites
+   * Ensures proper routing for static sites and exported MDX routes
    */
   trailingSlash: true,
 
@@ -42,4 +48,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.118.1"],
 };
 
-export default nextConfig;
+/**
+ * Use string plugin identifiers so Next.js 16 Turbopack can serialize
+ * remark plugins across the Rust loader boundary cleanly.
+ */
+const withMDX = createMDX({
+  options: {
+    remarkPlugins: ["remark-gfm"],
+  },
+});
+
+export default withMDX(nextConfig);

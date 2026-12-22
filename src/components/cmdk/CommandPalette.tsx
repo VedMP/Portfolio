@@ -8,8 +8,10 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
+  BookOpen,
   Code2,
   FileText,
   Copy,
@@ -27,13 +29,20 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { PERSONAL_INFO, PROJECTS } from "@/core/data";
+import { CASE_STUDIES } from "@/core/case-studies";
 import { useToast } from "@/components/ui/Toast";
 import { useAccessibility } from "@/components/providers/AccessibilityProvider";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 
 interface CommandItem {
   id: string;
-  category: "Navigation" | "Projects" | "Actions" | "Accessibility" | "Links";
+  category:
+    | "Navigation"
+    | "Case Studies"
+    | "Projects"
+    | "Actions"
+    | "Accessibility"
+    | "Links";
   label: string;
   detail?: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -54,6 +63,7 @@ export default function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
+  const router = useRouter();
   const { toast } = useToast();
   const {
     highContrast,
@@ -66,6 +76,10 @@ export default function CommandPalette({
 
   const scrollToSection = (id: string) => {
     onClose();
+    if (window.location.pathname !== "/") {
+      router.push(id === "overview" ? "/" : `/#${id}`);
+      return;
+    }
     setTimeout(() => {
       const el = document.getElementById(id);
       if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -129,6 +143,18 @@ export default function CommandPalette({
       icon: Send,
       action: () => scrollToSection("contact"),
     },
+
+    ...CASE_STUDIES.map((study) => ({
+      id: `case-study-${study.slug}`,
+      category: "Case Studies" as const,
+      label: `Read: ${study.title}`,
+      detail: `/projects/${study.slug}/ · ${study.readingTime}`,
+      icon: BookOpen,
+      action: () => {
+        onClose();
+        router.push(`/projects/${study.slug}/`);
+      },
+    })),
 
     ...PROJECTS.map((proj) => ({
       id: `proj-${proj.id}`,
@@ -196,11 +222,11 @@ export default function CommandPalette({
       id: "action-share",
       category: "Actions",
       label: "Copy Portfolio URL",
-      detail: "https://vedmpatel.me",
+      detail: "https://vedpatel.ca",
       icon: Share2,
       action: async () => {
         try {
-          await navigator.clipboard.writeText("https://vedmpatel.me");
+          await navigator.clipboard.writeText("https://vedpatel.ca");
           toast("Portfolio link copied");
         } catch {
           toast("Could not copy link", "error");
@@ -444,7 +470,7 @@ export default function CommandPalette({
             <span>↑↓ navigate</span>
             <span>↵ execute</span>
           </div>
-          <span>vedmpatel.me</span>
+          <span>vedpatel.ca</span>
         </div>
       </div>
     </div>

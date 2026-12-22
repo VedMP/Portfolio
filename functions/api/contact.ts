@@ -3,47 +3,185 @@
  * @description Hardened Cloudflare Pages Edge Function for processing contact form submissions.
  * Routes to: /api/contact
  * Security Controls:
- * - CORS origin validation (prevents 3rd-party cross-site request abuse)
- * - Strict payload size limiting (prevents memory exhaustion / DoS)
- * - Maximum string bounds (RFC-compliant email lengths, input truncation)
- * - Control character stripping (prevents log injection and command attacks)
- * - Anti-spam honeypot defense
- * - Zero database persistence (immutable static site; user data cannot modify live HTML)
+ * - Strict CORS origin allowlist (vedpatel.ca, www.vedpatel.ca, exact CF_PAGES_URL preview origin, loopback dev only)
+ * - Fetch Metadata isolation (rejects Sec-Fetch-Site: cross-site without an allowed Origin)
+ * - Byte-accurate 10 KB payload cap (enforced on Content-Length header and decoded UTF-8 bytes)
+ * - Single-line CRLF stripping for header/subject fields + HTML entity escaping for email bodies
+ * - Honeypot short-circuit before external API calls (protects Turnstile/Resend quota)
+ * - Fail-closed secrets validation + Cloudflare Turnstile siteverify with hostname pinning
+ * - Resend REST API email delivery with reply_to and upstream timeout isolation
  */
 
+export interface ContactEnv {
+  RESEND_API_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  CONTACT_FROM_EMAIL?: string;
+  CONTACT_TO_EMAIL?: string;
+  CF_PAGES_URL?: string;
+}
+
 interface ContactPayload {
-  name?: string;
-  email?: string;
-  message?: string;
-  honeypot?: string;
+  name?: unknown;
+  email?: unknown;
+  message?: unknown;
+  honeypot?: unknown;
+  turnstileToken?: unknown;
+  "cf-turnstile-response"?: unknown;
 }
 
-const ALLOWED_ORIGIN_PATTERNS = [
-  /^https:\/\/(www\.)?vedmpatel\.me$/,
-  /^https:\/\/[a-z0-9-]+\.pages\.dev$/,
-  /^http:\/\/localhost(:\d+)?$/,
-  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
-];
-
-function isOriginAllowed(origin: string | null): boolean {
-  if (!origin) return true; // Direct same-origin requests often omit Origin
-  return ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
+interface TurnstileVerifyResponse {
+  success?: boolean;
+  hostname?: string;
+  "error-codes"?: string[];
 }
 
-function sanitizeString(input: string): string {
-  // Strip null bytes and non-printable control characters (except common whitespace)
-  return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "").trim();
+const MAX_BODY_BYTES = 10_240;
+const PRODUCTION_ORIGINS = new Set([
+  "https://vedpatel.ca",
+  "https://www.vedpatel.ca",
+]);
+const PRODUCTION_HOSTNAMES = new Set(["vedpatel.ca", "www.vedpatel.ca"]);
+const LOOPBACK_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const STRICT_EMAIL_PATTERN =
+  /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+const TURNSTILE_TOKEN_PATTERN = /^[\x21-\x7E]{1,2048}$/;
+
+const DEFAULT_FROM_EMAIL = "Ved Patel Portfolio <contact@vedpatel.ca>";
+const DEFAULT_TO_EMAIL = "vedmpatel2005@gmail.com";
+
+function isLoopbackUrl(urlStr: string): boolean {
+  try {
+    const { hostname } = new URL(urlStr);
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
 }
 
-function buildHeaders(origin: string | null): HeadersInit {
+function getPreviewUrl(env?: ContactEnv): URL | null {
+  const raw = env?.CF_PAGES_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".pages.dev")
+    ) {
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getPagesDevRequestUrl(requestUrl: string): URL | null {
+  try {
+    const parsed = new URL(requestUrl);
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".pages.dev")
+    ) {
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isOriginAllowed(
+  origin: string | null,
+  requestUrl: string,
+  env?: ContactEnv
+): boolean {
+  if (!origin) return true;
+  if (PRODUCTION_ORIGINS.has(origin)) return true;
+
+  const previewUrl = getPreviewUrl(env);
+  if (previewUrl && origin === previewUrl.origin) return true;
+
+  const pagesReqUrl = getPagesDevRequestUrl(requestUrl);
+  if (pagesReqUrl && origin === pagesReqUrl.origin) return true;
+
+  if (isLoopbackUrl(requestUrl) && LOOPBACK_ORIGIN_PATTERN.test(origin)) {
+    return true;
+  }
+
+  return false;
+}
+
+function isTurnstileHostnameAllowed(
+  hostname: unknown,
+  requestUrl: string,
+  env?: ContactEnv
+): boolean {
+  if (typeof hostname !== "string" || !hostname.trim()) return false;
+  const normalized = hostname.trim().toLowerCase();
+
+  if (PRODUCTION_HOSTNAMES.has(normalized)) return true;
+
+  const previewUrl = getPreviewUrl(env);
+  if (previewUrl && normalized === previewUrl.hostname.toLowerCase()) {
+    return true;
+  }
+
+  const pagesReqUrl = getPagesDevRequestUrl(requestUrl);
+  if (pagesReqUrl && normalized === pagesReqUrl.hostname.toLowerCase()) {
+    return true;
+  }
+
+  // Cloudflare's official Turnstile dummy test secret returns hostname "example.com".
+  // Allow loopback/dummy hostnames strictly when the function itself runs on loopback.
+  if (
+    isLoopbackUrl(requestUrl) &&
+    (normalized === "localhost" ||
+      normalized === "127.0.0.1" ||
+      normalized === "example.com")
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function sanitizeSingleLine(input: string): string {
+  return input
+    .replace(/[\x00-\x1F\x7F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function sanitizeMultiLine(input: string): string {
+  return input
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .trim();
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildHeaders(
+  origin: string | null,
+  requestUrl: string,
+  env?: ContactEnv
+): HeadersInit {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    "Content-Type": "application/json; charset=utf-8",
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store, max-age=0",
-    Vary: "Origin",
+    Vary: "Origin, Sec-Fetch-Site",
   };
 
-  if (origin && isOriginAllowed(origin)) {
+  if (origin && isOriginAllowed(origin, requestUrl, env)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type";
@@ -53,118 +191,400 @@ function buildHeaders(origin: string | null): HeadersInit {
   return headers;
 }
 
-export async function onRequestOptions(context: { request: Request }): Promise<Response> {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  headers: HeadersInit
+): Response {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+export async function onRequestOptions(context: {
+  request: Request;
+  env?: ContactEnv;
+}): Promise<Response> {
   const origin = context.request.headers.get("origin");
-  if (origin && !isOriginAllowed(origin)) {
-    return new Response(null, { status: 403 });
+  if (origin && !isOriginAllowed(origin, context.request.url, context.env)) {
+    return new Response(null, {
+      status: 403,
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store, max-age=0",
+        Vary: "Origin, Sec-Fetch-Site",
+      },
+    });
   }
 
   return new Response(null, {
     status: 204,
-    headers: buildHeaders(origin),
+    headers: buildHeaders(origin, context.request.url, context.env),
   });
 }
 
-export async function onRequestPost(context: { request: Request }): Promise<Response> {
-  const origin = context.request.headers.get("origin");
-  const headers = buildHeaders(origin);
+export async function onRequestPost(context: {
+  request: Request;
+  env?: ContactEnv;
+}): Promise<Response> {
+  const { request, env } = context;
+  const origin = request.headers.get("origin");
+  const secFetchSite = request.headers.get("sec-fetch-site")?.toLowerCase();
+  const headers = buildHeaders(origin, request.url, env);
 
-  // Cross-origin verification
-  if (origin && !isOriginAllowed(origin)) {
-    return new Response(
-      JSON.stringify({ error: "Forbidden: Cross-origin request not permitted." }),
-      { status: 403, headers }
+  // 1. Origin allowlist & Fetch Metadata resource isolation
+  const originAllowed = isOriginAllowed(origin, request.url, env);
+  if (
+    (origin && !originAllowed) ||
+    (secFetchSite === "cross-site" && (!origin || !originAllowed))
+  ) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "FORBIDDEN_ORIGIN",
+        error: "Forbidden: Cross-origin request not permitted.",
+      },
+      403,
+      headers
     );
   }
 
+  // 2. Content-Type check
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_CONTENT_TYPE",
+        error: "Invalid Content-Type. Expected application/json.",
+      },
+      400,
+      headers
+    );
+  }
+
+  // 3. Strict payload size check (10 KB cap on both Content-Length and actual UTF-8 bytes)
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    if (!/^\d+$/.test(contentLengthHeader.trim())) {
+      return jsonResponse(
+        {
+          success: false,
+          code: "INVALID_CONTENT_LENGTH",
+          error: "Invalid Content-Length header.",
+        },
+        400,
+        headers
+      );
+    }
+    if (Number.parseInt(contentLengthHeader.trim(), 10) > MAX_BODY_BYTES) {
+      return jsonResponse(
+        {
+          success: false,
+          code: "PAYLOAD_TOO_LARGE",
+          error: "Payload exceeds maximum permissible limit (10 KB).",
+        },
+        413,
+        headers
+      );
+    }
+  }
+
+  let rawText: string;
   try {
-    // 1. Content-Type check
-    const contentType = context.request.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-      return new Response(
-        JSON.stringify({ error: "Invalid Content-Type. Expected application/json." }),
-        { status: 400, headers }
-      );
-    }
+    rawText = await request.text();
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_JSON",
+        error: "Unable to read request body.",
+      },
+      400,
+      headers
+    );
+  }
 
-    // 2. Strict payload size check (10 KB limit — enforces both header and actual body bytes against chunked bypass)
-    const contentLength = parseInt(context.request.headers.get("content-length") || "0", 10);
-    if (contentLength > 10240) {
-      return new Response(
-        JSON.stringify({ error: "Payload exceeds maximum permissible limit (10 KB)." }),
-        { status: 413, headers }
-      );
-    }
+  if (new TextEncoder().encode(rawText).byteLength > MAX_BODY_BYTES) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "PAYLOAD_TOO_LARGE",
+        error: "Payload exceeds maximum permissible limit (10 KB).",
+      },
+      413,
+      headers
+    );
+  }
 
-    const rawText = await context.request.text();
-    if (new TextEncoder().encode(rawText).byteLength > 10240) {
-      return new Response(
-        JSON.stringify({ error: "Payload exceeds maximum permissible limit (10 KB)." }),
-        { status: 413, headers }
-      );
-    }
+  // 4. Safe JSON parsing & plain-object check
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_JSON",
+        error: "Unable to parse request body. Expected valid JSON.",
+      },
+      400,
+      headers
+    );
+  }
 
-    const parsed: unknown = JSON.parse(rawText);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return new Response(
-        JSON.stringify({ error: "Invalid request payload. Expected a JSON object." }),
-        { status: 400, headers }
-      );
-    }
-    const rawBody = parsed as ContactPayload;
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_JSON",
+        error: "Invalid request payload. Expected a JSON object.",
+      },
+      400,
+      headers
+    );
+  }
 
-    // 3. Anti-spam honeypot verification
-    if (typeof rawBody.honeypot === "string" && rawBody.honeypot.trim() !== "") {
-      // Silently accept without action to thwart spambots
-      return new Response(JSON.stringify({ success: true, received: true }), {
-        status: 200,
-        headers,
-      });
-    }
+  const rawBody = parsed as ContactPayload;
 
-    // 4. Sanitize and validate fields
-    const name = sanitizeString(typeof rawBody.name === "string" ? rawBody.name : "");
-    const email = sanitizeString(typeof rawBody.email === "string" ? rawBody.email : "");
-    const message = sanitizeString(typeof rawBody.message === "string" ? rawBody.message : "");
-
-    // Name bounds (2 - 100 characters)
-    if (!name || name.length < 2 || name.length > 100) {
-      return new Response(
-        JSON.stringify({ error: "Please provide a valid name (2 to 100 characters)." }),
-        { status: 400, headers }
-      );
-    }
-
-    // Email bounds (RFC 5321: max 254 characters) & format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || email.length > 254 || !emailRegex.test(email)) {
-      return new Response(
-        JSON.stringify({ error: "Please provide a valid email address (max 254 characters)." }),
-        { status: 400, headers }
-      );
-    }
-
-    // Message bounds (10 - 4,000 characters)
-    if (!message || message.length < 10 || message.length > 4000) {
-      return new Response(
-        JSON.stringify({ error: "Please provide a message with 10 to 4,000 characters." }),
-        { status: 400, headers }
-      );
-    }
-
-    // 5. Success response (Pure JSON acknowledgement, zero database injection)
-    return new Response(
-      JSON.stringify({
+  // 5. Anti-spam honeypot short-circuit (before Turnstile & Resend calls to preserve quota)
+  if (typeof rawBody.honeypot === "string" && rawBody.honeypot.trim() !== "") {
+    return jsonResponse(
+      {
         success: true,
         message: "Message received securely. Thank you for reaching out!",
-        timestamp: new Date().toISOString(),
-      }),
-      { status: 200, headers }
-    );
-  } catch {
-    return new Response(
-      JSON.stringify({ error: "Unable to parse request body. Please verify inputs." }),
-      { status: 400, headers }
+      },
+      200,
+      headers
     );
   }
+
+  // 6. Sanitize and validate all fields
+  const name = sanitizeSingleLine(
+    typeof rawBody.name === "string" ? rawBody.name : ""
+  );
+  const email = sanitizeSingleLine(
+    typeof rawBody.email === "string" ? rawBody.email : ""
+  );
+  const message = sanitizeMultiLine(
+    typeof rawBody.message === "string" ? rawBody.message : ""
+  );
+  const rawToken =
+    typeof rawBody.turnstileToken === "string"
+      ? rawBody.turnstileToken
+      : typeof rawBody["cf-turnstile-response"] === "string"
+        ? rawBody["cf-turnstile-response"]
+        : "";
+  const turnstileToken = rawToken.trim();
+
+  if (!name || name.length < 2 || name.length > 100) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_NAME",
+        error: "Please provide a valid name (2 to 100 characters).",
+      },
+      400,
+      headers
+    );
+  }
+
+  if (!email || email.length > 254 || !STRICT_EMAIL_PATTERN.test(email)) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_EMAIL",
+        error: "Please provide a valid email address (max 254 characters).",
+      },
+      400,
+      headers
+    );
+  }
+
+  if (!message || message.length < 10 || message.length > 4000) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "INVALID_MESSAGE",
+        error: "Please provide a message with 10 to 4,000 characters.",
+      },
+      400,
+      headers
+    );
+  }
+
+  if (!turnstileToken || !TURNSTILE_TOKEN_PATTERN.test(turnstileToken)) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "MISSING_TURNSTILE_TOKEN",
+        error:
+          "Security verification is required. Please complete the Cloudflare Turnstile check and try again.",
+      },
+      400,
+      headers
+    );
+  }
+
+  // 7. Fail-closed secrets check (never bypass verification or silently drop messages)
+  const turnstileSecret = env?.TURNSTILE_SECRET_KEY?.trim();
+  const resendApiKey = env?.RESEND_API_KEY?.trim();
+
+  if (!turnstileSecret || !resendApiKey) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "SERVICE_UNAVAILABLE",
+        error:
+          "Automated contact delivery is temporarily unavailable. Please use the pre-filled email button below.",
+      },
+      503,
+      headers
+    );
+  }
+
+  // 8. Cloudflare Turnstile server-side verification with hostname pinning
+  const remoteIp = request.headers.get("cf-connecting-ip")?.trim();
+  let verifyResult: TurnstileVerifyResponse;
+  try {
+    const verifyRes = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({
+          secret: turnstileSecret,
+          response: turnstileToken,
+          ...(remoteIp ? { remoteip: remoteIp } : {}),
+          idempotency_key: crypto.randomUUID(),
+        }),
+      }
+    );
+
+    if (!verifyRes.ok) {
+      return jsonResponse(
+        {
+          success: false,
+          code: "TURNSTILE_FAILED",
+          error:
+            "Security verification service could not be reached. Please retry or use the pre-filled email button below.",
+        },
+        403,
+        headers
+      );
+    }
+
+    verifyResult = (await verifyRes.json()) as TurnstileVerifyResponse;
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        code: "TURNSTILE_FAILED",
+        error:
+          "Security verification timed out. Please retry or use the pre-filled email button below.",
+      },
+      403,
+      headers
+    );
+  }
+
+  if (
+    verifyResult.success !== true ||
+    !isTurnstileHostnameAllowed(verifyResult.hostname, request.url, env)
+  ) {
+    return jsonResponse(
+      {
+        success: false,
+        code: "TURNSTILE_FAILED",
+        error:
+          "Security verification failed or expired. Please complete the challenge again or use the pre-filled email button below.",
+      },
+      403,
+      headers
+    );
+  }
+
+  // 9. Deliver email via Resend REST API with HTML escaping & single-line subject safety
+  const fromAddress =
+    sanitizeSingleLine(env?.CONTACT_FROM_EMAIL || "") || DEFAULT_FROM_EMAIL;
+  const toAddress =
+    sanitizeSingleLine(env?.CONTACT_TO_EMAIL || "") || DEFAULT_TO_EMAIL;
+  const timestamp = new Date().toISOString();
+
+  const escapedName = escapeHtml(name);
+  const escapedEmail = escapeHtml(email);
+  const escapedMessage = escapeHtml(message).replace(/\n/g, "<br />");
+
+  const textBody = [
+    "New portfolio inquiry received via vedpatel.ca",
+    "",
+    `From: ${name} <${email}>`,
+    `Timestamp: ${timestamp}`,
+    "",
+    "Message:",
+    message,
+  ].join("\n");
+
+  const htmlBody = [
+    `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #09090b; max-width: 640px; line-height: 1.6;">`,
+    `<h2 style="margin: 0 0 12px; font-size: 18px; border-bottom: 1px solid #e4e4e7; padding-bottom: 8px;">New Inquiry via vedpatel.ca</h2>`,
+    `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Name:</strong> ${escapedName}</p>`,
+    `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Email:</strong> ${escapedEmail}</p>`,
+    `<p style="margin: 0 0 16px; font-size: 12px; color: #5c5c66;"><strong>Received:</strong> ${escapeHtml(timestamp)}</p>`,
+    `<div style="padding: 14px; border: 1px solid #e4e4e7; border-radius: 6px; background: #fafafa; font-size: 14px;">${escapedMessage}</div>`,
+    `</div>`,
+  ].join("");
+
+  try {
+    const resendRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [toAddress],
+        reply_to: email,
+        subject: `[vedpatel.ca] New Inquiry from ${name}`,
+        text: textBody,
+        html: htmlBody,
+      }),
+    });
+
+    if (!resendRes.ok) {
+      return jsonResponse(
+        {
+          success: false,
+          code: "DELIVERY_FAILED",
+          error:
+            "Email delivery service returned an error. Please use the pre-filled email draft below so your note isn't lost.",
+        },
+        502,
+        headers
+      );
+    }
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        code: "DELIVERY_FAILED",
+        error:
+          "Email delivery timed out. Please use the pre-filled email draft below so your note isn't lost.",
+      },
+      502,
+      headers
+    );
+  }
+
+  // 10. Verified delivery acknowledgement
+  return jsonResponse(
+    {
+      success: true,
+      message: "Message delivered to Ved Patel. Thank you for reaching out!",
+      timestamp,
+    },
+    200,
+    headers
+  );
 }

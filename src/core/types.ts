@@ -49,14 +49,19 @@ export interface Project {
   githubUrl?: string;
   liveUrl?: string;
   featured: boolean;
+  caseStudySlug?: "honours-thesis" | "polyglot-tutor" | "smart-document-assistant";
   image?: string;
-  visualType?: "image" | "cpp-memory" | "edge-topology";
+  visualType?:
+    | "image"
+    | "cpp-memory"
+    | "edge-topology"
+    | "multi-agent-comprehension";
   codeSnippet?: ProjectCodeSnippet;
   tradeoffs?: ProjectTradeoff[];
   metrics?: ProjectMetric[];
 }
 
-type ExperienceType = "education" | "hackathon" | "simulation" | "work";
+type ExperienceType = "education" | "research" | "hackathon" | "simulation" | "work";
 
 export interface ExperienceItem {
   id: string;
@@ -96,4 +101,5 @@ export interface ContactSubmissionPayload {
   email: string;
   message: string;
   honeypot?: string;
+  turnstileToken?: string;
 }

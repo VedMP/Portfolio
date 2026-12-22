@@ -1,18 +1,22 @@
 /**
  * @file seo.ts
- * @description Generates structured JSON-LD Schema.org data for search engine discovery.
+ * @description Generates structured JSON-LD Schema.org data for search engine discovery
+ * on https://vedpatel.ca (Person, WebSite, SoftwareSourceCode, and TechArticle).
  */
 
 import { PERSONAL_INFO, PROJECTS } from "@/core/data";
+import type { CaseStudyMeta } from "@/core/case-studies";
+
+export const SITE_URL = "https://vedpatel.ca";
 
 export function generatePersonSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
-    "@id": "https://vedmpatel.me/#person",
+    "@id": `${SITE_URL}/#person`,
     name: PERSONAL_INFO.name,
-    url: "https://vedmpatel.me",
-    jobTitle: "Computer Science Student & Applied AI Systems Engineer",
+    url: SITE_URL,
+    jobTitle: "2027 New-Grad AI / ML & Software Engineer",
     description: PERSONAL_INFO.subheadline,
     email: PERSONAL_INFO.email,
     telephone: PERSONAL_INFO.phone,
@@ -22,8 +26,10 @@ export function generatePersonSchema() {
       url: "https://ontariotechu.ca",
     },
     knowsAbout: [
+      "Multi-Agent AI Systems",
+      "Program Comprehension",
       "Retrieval-Augmented Generation (RAG)",
-      "Multi-Agent Systems",
+      "Machine Learning Engineering",
       "Systems Programming",
       "C++",
       "Python",
@@ -46,12 +52,12 @@ export function generateWebSiteSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": "https://vedmpatel.me/#website",
-    url: "https://vedmpatel.me",
-    name: "Ved Patel — Computer Science & Applied AI Systems",
+    "@id": `${SITE_URL}/#website`,
+    url: SITE_URL,
+    name: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description: PERSONAL_INFO.subheadline,
     author: {
-      "@id": "https://vedmpatel.me/#person",
+      "@id": `${SITE_URL}/#person`,
     },
     inLanguage: "en-CA",
   };
@@ -68,12 +74,46 @@ export function generateProjectsSchema() {
         "@type": "SoftwareSourceCode",
         name: proj.title,
         description: proj.solution,
-        codeRepository: proj.githubUrl,
+        ...(proj.githubUrl ? { codeRepository: proj.githubUrl } : {}),
+        ...(proj.caseStudySlug
+          ? { url: `${SITE_URL}/projects/${proj.caseStudySlug}/` }
+          : {}),
         programmingLanguage: proj.tags.join(", "),
         author: {
-          "@id": "https://vedmpatel.me/#person",
+          "@id": `${SITE_URL}/#person`,
         },
       },
     })),
+  };
+}
+
+export function generateTechArticleSchema(study: CaseStudyMeta) {
+  const articleUrl = `${SITE_URL}/projects/${study.slug}/`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "@id": `${articleUrl}#article`,
+    headline: study.title,
+    alternativeHeadline: study.subtitle,
+    description: study.description,
+    url: articleUrl,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+    datePublished: study.publishedAt,
+    dateModified: study.updatedAt,
+    inLanguage: "en-CA",
+    proficiencyLevel: "Expert",
+    articleSection: study.category,
+    keywords: study.tags.join(", "),
+    about: study.tags,
+    author: {
+      "@id": `${SITE_URL}/#person`,
+    },
+    publisher: {
+      "@id": `${SITE_URL}/#person`,
+    },
+    ...(study.githubUrl ? { codeRepository: study.githubUrl } : {}),
   };
 }

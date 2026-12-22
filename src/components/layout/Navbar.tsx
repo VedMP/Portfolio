@@ -125,7 +125,8 @@ export default function Navbar({
             const isCurrent =
               (pathname === "/" && activeSection === link.id) ||
               pathname === `/${link.id}` ||
-              pathname === `/${link.id}/`;
+              pathname === `/${link.id}/` ||
+              pathname.startsWith(`/${link.id}/`);
             return (
               <a
                 key={link.id}
@@ -216,7 +217,8 @@ export default function Navbar({
             const isCurrent =
               (pathname === "/" && activeSection === link.id) ||
               pathname === `/${link.id}` ||
-              pathname === `/${link.id}/`;
+              pathname === `/${link.id}/` ||
+              pathname.startsWith(`/${link.id}/`);
             return (
               <a
                 key={link.id}

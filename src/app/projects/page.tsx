@@ -10,9 +10,9 @@ import Projects from "@/components/features/Projects";
 export const metadata: Metadata = {
   title: "Engineering Case Studies & Systems Builds | Ved Patel",
   description:
-    "Four production and academic builds by Ved Patel spanning grounded IBM watsonx.ai RAG, 18-language multi-agent verification, C++ memory layout optimization, and Cloudflare Edge security.",
+    "Technical case studies and production builds by Ved Patel spanning Honours Thesis multi-agent AI for code comprehension, grounded IBM watsonx.ai RAG, 18-language multi-agent verification, C++ memory layout optimization, and Cloudflare Edge security.",
   alternates: {
-    canonical: "https://vedmpatel.me/projects/",
+    canonical: "https://vedpatel.ca/projects/",
   },
 };
 
