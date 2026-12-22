@@ -4,13 +4,15 @@
   // Run `npx wrangler pages download config` if your dashboard project slug differs.
   "name": "portfolio",
   "compatibility_date": "2026-01-01",
-  "pages_build_output_dir": "out"
-  // Required encrypted secrets for Pages Functions (functions/api/contact.ts):
-  //   - RESEND_API_KEY        (set via Cloudflare Pages Settings > Variables and Secrets, or .dev.vars locally)
-  //   - TURNSTILE_SECRET_KEY  (set via Cloudflare Pages Settings > Variables and Secrets, or .dev.vars locally)
-  // Optional plain/secret overrides:
-  //   - CONTACT_FROM_EMAIL    (defaults to "Ved Patel Portfolio <contact@vedpatel.ca>")
-  //   - CONTACT_TO_EMAIL      (defaults to "vedmpatel2005@gmail.com")
+  "pages_build_output_dir": "out",
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "vedmpatel2005@gmail.com"
+    }
+  ]
+  // Required encrypted secret for Pages Functions (functions/api/contact.ts):
+  //   - TURNSTILE_SECRET_KEY  (set via Cloudflare Settings > Variables and Secrets, or .dev.vars locally)
   // Build-time Next.js public variable:
   //   - NEXT_PUBLIC_TURNSTILE_SITE_KEY
   // Do NOT define secret keys as empty strings inside a "vars" block here.

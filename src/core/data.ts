@@ -8,7 +8,7 @@
  * - Smart Document Assistant (IBM Capstone — 1000-char chunks, 100-char overlap)
  * - Polyglot Tutor (HackHive 2026 — 18 languages, 36-hour sprint)
  * - Electronic Arts Software Engineering Job Simulation (Forage, Oct 2025 — C++, UML, Memory Optimization)
- * - vedpatel.ca Edge Architecture (Next.js 16 Static Export + Cloudflare Pages V8 Functions + Turnstile + Resend)
+ * - vedpatel.ca Edge Architecture (Next.js 16 Static Export + Cloudflare Pages V8 Functions + Turnstile + cloudflare:email)
  * - IBM Generative AI Engineering Professional Certificate (Coursera / IBM, 2026)
  */
 
@@ -415,27 +415,27 @@ private:
     number: "05",
     year: "2026",
     title: "vedpatel.ca Edge Architecture",
-    subtitle: "Cloudflare Pages · Next.js 16 Static Export, Turnstile & Resend",
+    subtitle: "Cloudflare Pages · Next.js 16 Static Export, Turnstile & cloudflare:email",
     context:
       "Production personal engineering site engineered for fast global delivery, fail-closed edge contact delivery, strict browser security policies, and MDX technical case studies.",
     problem:
-      "Typical student portfolios ship bloated client bundles, unhardened headers, and broken or leaky contact forms that either drop messages silently or accept arbitrary cross-site spam.",
+      "Typical student portfolios ship bloated client bundles, unhardened headers, and broken or leaky contact forms that either drop messages silently or rely on third-party email SaaS keys.",
     solution:
-      "Built a statically exported Next.js 16 + React 19 + MDX application deployed on Cloudflare Pages with a fail-closed V8 Edge Function (/api/contact) enforcing Turnstile hostname-pinned verification and Resend REST API delivery, hardened CSP/HSTS/COOP/CORP headers, and an ATS print resume stylesheet.",
+      "Built a statically exported Next.js 16 + React 19 + MDX application deployed on Cloudflare Pages with a fail-closed V8 Edge Function (/api/contact) enforcing Turnstile hostname-pinned verification and native Cloudflare send_email (cloudflare:email) delivery, hardened CSP/HSTS/COOP/CORP headers, and an ATS print resume stylesheet.",
     architecture: {
       pipeline: [
         "Next.js 16 static export (output: export) + @next/mdx case studies with React Compiler",
         "Self-hosted Geist typography bundled cleanly under strict font-src 'self' CSP",
         "Cloudflare Pages global CDN with _headers (HSTS, Turnstile-scoped CSP, immutable /_next/static/*)",
-        "Serverless Cloudflare Pages Function (/functions/api/contact.ts) on V8 isolates",
-        "Strict origin + Sec-Fetch-Site isolation, 10 KB cap, Turnstile siteverify, and Resend REST delivery",
+        "Serverless Cloudflare Edge Function (/functions/api/contact.ts) on V8 isolates",
+        "Strict origin + Sec-Fetch-Site isolation, 10 KB cap, Turnstile siteverify, and native cloudflare:email dispatch",
       ],
       keyDecisions: [
         "Static export + Edge Function achieves near-instant CDN delivery without maintaining an always-on Node server",
-        "Fail-closed Cloudflare Turnstile verification with hostname pinning plus honeypot short-circuit stops automated spam while protecting Resend quota",
-        "Single-line CRLF stripping and HTML entity escaping prevent email header injection and inbox HTML injection",
+        "Fail-closed Cloudflare Turnstile verification with hostname pinning plus honeypot short-circuit stops automated spam without third-party email keys",
+        "Strict RFC 2822 header CRLF stripping and RFC 2047 subject encoding prevent header injection and preserve international Unicode names",
       ],
-      backendFramework: "Cloudflare Pages Functions (V8 Edge Runtime) + Resend",
+      backendFramework: "Cloudflare V8 Edge Runtime + cloudflare:email",
     },
     tradeoffs: [
       {
@@ -446,31 +446,33 @@ private:
           "Always-on SSR server adding cold starts and hosting overhead for static portfolio and MDX content.",
       },
       {
-        decision: "Cloudflare Turnstile + Resend REST API over third-party form SaaS embeds",
+        decision: "Native Cloudflare send_email binding + Turnstile over third-party mail SaaS",
         rationale:
-          "Keeps full control over origin allowlists, 10 KB payload bounds, hostname validation, and zero third-party tracking cookies.",
+          "Eliminates external API keys and third-party egress while pinning destination_address directly in Cloudflare's binding layer.",
         alternativeConsidered:
-          "Embedded third-party form widgets introducing opaque data handling and looser CSP allowances.",
+          "Third-party transactional email APIs requiring extra API key management and external vendor accounts.",
       },
     ],
     metrics: [
-      { label: "Delivery", value: "Static + V8", detail: "Cloudflare Pages Edge" },
-      { label: "Intake", value: "Turnstile + Resend", detail: "Fail-closed edge API" },
+      { label: "Delivery", value: "Static + V8", detail: "Cloudflare Edge" },
+      { label: "Intake", value: "Turnstile + Email", detail: "Native cloudflare:email" },
       { label: "Headers", value: "CSP + HSTS", detail: "COOP / CORP / Nosniff" },
     ],
     codeSnippet: {
       title: "Fail-Closed Edge Contact Intake (/api/contact)",
       language: "typescript",
       description:
-        "V8 Edge Function enforcing origin & Fetch Metadata isolation, 10 KB byte caps, honeypot short-circuit, Turnstile hostname verification, and escaped Resend delivery.",
-      code: `export async function onRequestPost(context: { request: Request; env?: ContactEnv }) {
+        "V8 Edge Function enforcing origin & Fetch Metadata isolation, 10 KB byte caps, honeypot short-circuit, Turnstile hostname verification, and RFC 2822 cloudflare:email dispatch.",
+      code: `import { EmailMessage } from "cloudflare:email";
+
+export async function onRequestPost(context: { request: Request; env?: ContactEnv }) {
   const { request, env } = context;
   const origin = request.headers.get("origin");
   if ((origin && !isOriginAllowed(origin, request.url, env)) || isCrossSiteWithoutAllowedOrigin(request, env)) {
     return jsonResponse({ success: false, code: "FORBIDDEN_ORIGIN" }, 403, headers);
   }
 
-  if (!env?.TURNSTILE_SECRET_KEY?.trim() || !env?.RESEND_API_KEY?.trim()) {
+  if (!env?.TURNSTILE_SECRET_KEY?.trim() || typeof env?.CONTACT_EMAIL?.send !== "function") {
     return jsonResponse({ success: false, code: "SERVICE_UNAVAILABLE" }, 503, headers);
   }
 
@@ -478,7 +480,9 @@ private:
   if (!verified) {
     return jsonResponse({ success: false, code: "TURNSTILE_FAILED" }, 403, headers);
   }
-  return deliverViaResend({ name, email, message }, env, headers);
+  const msg = new EmailMessage("contact@vedpatel.ca", "vedmpatel2005@gmail.com", rawMime);
+  await env.CONTACT_EMAIL.send(msg);
+  return jsonResponse({ success: true }, 200, headers);
 }`,
     },
     tags: [

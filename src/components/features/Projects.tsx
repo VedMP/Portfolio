@@ -79,7 +79,7 @@ const EDGE_PIPELINE_STAGES = [
   {
     stage: "POST /api/contact",
     target: "Cloudflare V8 Isolate",
-    policy: "Origin + Sec-Fetch-Site → 10 KB cap → Turnstile → Resend REST",
+    policy: "Origin + Sec-Fetch-Site → 10 KB cap → Turnstile → cloudflare:email",
   },
 ];
 

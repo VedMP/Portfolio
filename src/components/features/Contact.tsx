@@ -4,7 +4,7 @@
  * @file Contact.tsx
  * @description Direct contact coordinates, downloadable vCard (.vcf), and hardened
  * 2027 New-Grad inquiry form backed by Cloudflare Pages Function (/api/contact) with
- * Cloudflare Turnstile verification and Resend REST delivery. Enforces post-interaction
+ * Cloudflare Turnstile verification and native Cloudflare Email Routing (`cloudflare:email`). Enforces post-interaction
  * validation (:user-invalid + aria-invalid), honeypot filtering, and a 1-click pre-filled
  * mailto fallback whenever verification or delivery is unavailable.
  */

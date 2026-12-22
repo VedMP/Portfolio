@@ -3,20 +3,24 @@
  * @description Hardened Cloudflare Pages Edge Function for processing contact form submissions.
  * Routes to: /api/contact
  * Security Controls:
- * - Strict CORS origin allowlist (vedpatel.ca, www.vedpatel.ca, exact CF_PAGES_URL preview origin, loopback dev only)
+ * - Strict CORS origin allowlist (vedpatel.ca, www.vedpatel.ca, exact preview origin, loopback dev only)
  * - Fetch Metadata isolation (rejects Sec-Fetch-Site: cross-site without an allowed Origin)
  * - Byte-accurate 10 KB payload cap (enforced on Content-Length header and decoded UTF-8 bytes)
- * - Single-line CRLF stripping for header/subject fields + HTML entity escaping for email bodies
- * - Honeypot short-circuit before external API calls (protects Turnstile/Resend quota)
- * - Fail-closed secrets validation + Cloudflare Turnstile siteverify with hostname pinning
- * - Resend REST API email delivery with reply_to and upstream timeout isolation
+ * - Single-line CRLF/control-character stripping on all RFC 2822 header values (prevents header injection)
+ * - Honeypot short-circuit before external verification or email dispatch
+ * - Fail-closed secret & binding validation + Cloudflare Turnstile siteverify with hostname pinning
+ * - Native Cloudflare Email Routing delivery via `cloudflare:email` (`env.CONTACT_EMAIL.send`)
  */
 
+import { EmailMessage } from "cloudflare:email";
+
+export interface SendEmailBinding {
+  send(message: EmailMessage): Promise<void>;
+}
+
 export interface ContactEnv {
-  RESEND_API_KEY?: string;
+  CONTACT_EMAIL?: SendEmailBinding;
   TURNSTILE_SECRET_KEY?: string;
-  CONTACT_FROM_EMAIL?: string;
-  CONTACT_TO_EMAIL?: string;
   CF_PAGES_URL?: string;
 }
 
@@ -36,6 +40,9 @@ interface TurnstileVerifyResponse {
 }
 
 const MAX_BODY_BYTES = 10_240;
+const FROM_ADDRESS = "contact@vedpatel.ca";
+const TO_ADDRESS = "vedmpatel2005@gmail.com";
+
 const PRODUCTION_ORIGINS = new Set([
   "https://vedpatel.ca",
   "https://www.vedpatel.ca",
@@ -45,9 +52,6 @@ const LOOPBACK_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const STRICT_EMAIL_PATTERN =
   /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 const TURNSTILE_TOKEN_PATTERN = /^[\x21-\x7E]{1,2048}$/;
-
-const DEFAULT_FROM_EMAIL = "Ved Patel Portfolio <contact@vedpatel.ca>";
-const DEFAULT_TO_EMAIL = "vedmpatel2005@gmail.com";
 
 function isLoopbackUrl(urlStr: string): boolean {
   try {
@@ -145,9 +149,9 @@ function isTurnstileHostnameAllowed(
   return false;
 }
 
-function sanitizeSingleLine(input: string): string {
+function stripHeaderValue(input: string): string {
   return input
-    .replace(/[\x00-\x1F\x7F]/g, " ")
+    .replace(/[\r\n\x00-\x1F\x7F]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -160,13 +164,107 @@ function sanitizeMultiLine(input: string): string {
     .trim();
 }
 
-function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function encodeRfc2047Subject(rawSubject: string): string {
+  const clean = stripHeaderValue(rawSubject);
+  if (/^[\x20-\x7E]+$/.test(clean) && clean.length <= 78) {
+    return clean;
+  }
+
+  const encoder = new TextEncoder();
+  const encodedWords: string[] = [];
+  let currentChunk = "";
+  let currentBytes = 0;
+
+  for (const char of clean) {
+    const charBytes = encoder.encode(char).byteLength;
+    if (currentBytes + charBytes > 45 && currentChunk.length > 0) {
+      const bytes = encoder.encode(currentChunk);
+      let binary = "";
+      for (const b of bytes) binary += String.fromCharCode(b);
+      encodedWords.push(`=?UTF-8?B?${btoa(binary)}?=`);
+      currentChunk = char;
+      currentBytes = charBytes;
+    } else {
+      currentChunk += char;
+      currentBytes += charBytes;
+    }
+  }
+
+  if (currentChunk.length > 0) {
+    const bytes = encoder.encode(currentChunk);
+    let binary = "";
+    for (const b of bytes) binary += String.fromCharCode(b);
+    encodedWords.push(`=?UTF-8?B?${btoa(binary)}?=`);
+  }
+
+  return encodedWords.join("\r\n ");
+}
+
+function wrapBodyLines(text: string, maxLineLength = 900): string {
+  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const wrapped: string[] = [];
+
+  for (const line of normalized.split("\n")) {
+    if (line.length <= maxLineLength) {
+      wrapped.push(line);
+      continue;
+    }
+    let remaining = line;
+    while (remaining.length > maxLineLength) {
+      let splitIdx = remaining.lastIndexOf(" ", maxLineLength);
+      if (splitIdx <= 0) splitIdx = maxLineLength;
+      wrapped.push(remaining.slice(0, splitIdx));
+      remaining = remaining.slice(splitIdx).trimStart();
+    }
+    if (remaining.length > 0) {
+      wrapped.push(remaining);
+    }
+  }
+
+  return wrapped.join("\r\n");
+}
+
+function buildRfc2822Message(params: {
+  name: string;
+  email: string;
+  message: string;
+  timestamp: string;
+}): string {
+  const safeFrom = stripHeaderValue(FROM_ADDRESS);
+  const safeTo = stripHeaderValue(TO_ADDRESS);
+  const safeReplyTo = stripHeaderValue(params.email);
+  const safeName = stripHeaderValue(params.name);
+  const safeDate = stripHeaderValue(new Date(params.timestamp).toUTCString());
+  const safeMessageId = stripHeaderValue(`<${crypto.randomUUID()}@vedpatel.ca>`);
+  const safeSubject = encodeRfc2047Subject(
+    `[vedpatel.ca] New Inquiry from ${safeName}`
+  );
+
+  const plainTextBody = wrapBodyLines(
+    [
+      "New portfolio inquiry received via vedpatel.ca",
+      "",
+      `Name: ${safeName}`,
+      `Email: ${safeReplyTo}`,
+      `Received: ${params.timestamp}`,
+      "",
+      "Message:",
+      params.message,
+    ].join("\n")
+  );
+
+  const headerLines = [
+    `From: ${safeFrom}`,
+    `To: ${safeTo}`,
+    `Reply-To: ${safeReplyTo}`,
+    `Subject: ${safeSubject}`,
+    `Date: ${safeDate}`,
+    `Message-ID: ${safeMessageId}`,
+    `MIME-Version: 1.0`,
+    `Content-Type: text/plain; charset=UTF-8`,
+  ];
+
+  return `${headerLines.join("\r\n")}\r\n\r\n${plainTextBody}\r\n`;
 }
 
 function buildHeaders(
@@ -345,7 +443,7 @@ export async function onRequestPost(context: {
 
   const rawBody = parsed as ContactPayload;
 
-  // 5. Anti-spam honeypot short-circuit (before Turnstile & Resend calls to preserve quota)
+  // 5. Anti-spam honeypot short-circuit (before Turnstile & email binding calls)
   if (typeof rawBody.honeypot === "string" && rawBody.honeypot.trim() !== "") {
     return jsonResponse(
       {
@@ -358,10 +456,10 @@ export async function onRequestPost(context: {
   }
 
   // 6. Sanitize and validate all fields
-  const name = sanitizeSingleLine(
+  const name = stripHeaderValue(
     typeof rawBody.name === "string" ? rawBody.name : ""
   );
-  const email = sanitizeSingleLine(
+  const email = stripHeaderValue(
     typeof rawBody.email === "string" ? rawBody.email : ""
   );
   const message = sanitizeMultiLine(
@@ -424,11 +522,11 @@ export async function onRequestPost(context: {
     );
   }
 
-  // 7. Fail-closed secrets check (never bypass verification or silently drop messages)
+  // 7. Fail-closed secret & send_email binding check
   const turnstileSecret = env?.TURNSTILE_SECRET_KEY?.trim();
-  const resendApiKey = env?.RESEND_API_KEY?.trim();
+  const emailBinding = env?.CONTACT_EMAIL;
 
-  if (!turnstileSecret || !resendApiKey) {
+  if (!turnstileSecret || !emailBinding || typeof emailBinding.send !== "function") {
     return jsonResponse(
       {
         success: false,
@@ -503,74 +601,20 @@ export async function onRequestPost(context: {
     );
   }
 
-  // 9. Deliver email via Resend REST API with HTML escaping & single-line subject safety
-  const fromAddress =
-    sanitizeSingleLine(env?.CONTACT_FROM_EMAIL || "") || DEFAULT_FROM_EMAIL;
-  const toAddress =
-    sanitizeSingleLine(env?.CONTACT_TO_EMAIL || "") || DEFAULT_TO_EMAIL;
+  // 9. Build RFC 2822 message and dispatch via Cloudflare native send_email binding
   const timestamp = new Date().toISOString();
-
-  const escapedName = escapeHtml(name);
-  const escapedEmail = escapeHtml(email);
-  const escapedMessage = escapeHtml(message).replace(/\n/g, "<br />");
-
-  const textBody = [
-    "New portfolio inquiry received via vedpatel.ca",
-    "",
-    `From: ${name} <${email}>`,
-    `Timestamp: ${timestamp}`,
-    "",
-    "Message:",
-    message,
-  ].join("\n");
-
-  const htmlBody = [
-    `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #09090b; max-width: 640px; line-height: 1.6;">`,
-    `<h2 style="margin: 0 0 12px; font-size: 18px; border-bottom: 1px solid #e4e4e7; padding-bottom: 8px;">New Inquiry via vedpatel.ca</h2>`,
-    `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Name:</strong> ${escapedName}</p>`,
-    `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Email:</strong> ${escapedEmail}</p>`,
-    `<p style="margin: 0 0 16px; font-size: 12px; color: #5c5c66;"><strong>Received:</strong> ${escapeHtml(timestamp)}</p>`,
-    `<div style="padding: 14px; border: 1px solid #e4e4e7; border-radius: 6px; background: #fafafa; font-size: 14px;">${escapedMessage}</div>`,
-    `</div>`,
-  ].join("");
+  const rawEmail = buildRfc2822Message({ name, email, message, timestamp });
+  const emailMessage = new EmailMessage(FROM_ADDRESS, TO_ADDRESS, rawEmail);
 
   try {
-    const resendRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(8000),
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [toAddress],
-        reply_to: email,
-        subject: `[vedpatel.ca] New Inquiry from ${name}`,
-        text: textBody,
-        html: htmlBody,
-      }),
-    });
-
-    if (!resendRes.ok) {
-      return jsonResponse(
-        {
-          success: false,
-          code: "DELIVERY_FAILED",
-          error:
-            "Email delivery service returned an error. Please use the pre-filled email draft below so your note isn't lost.",
-        },
-        502,
-        headers
-      );
-    }
+    await emailBinding.send(emailMessage);
   } catch {
     return jsonResponse(
       {
         success: false,
         code: "DELIVERY_FAILED",
         error:
-          "Email delivery timed out. Please use the pre-filled email draft below so your note isn't lost.",
+          "Email delivery service encountered an error. Please use the pre-filled email draft below so your note isn't lost.",
       },
       502,
       headers
