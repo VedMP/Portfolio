@@ -69,7 +69,7 @@ const EDGE_PIPELINE_STAGES = [
   {
     stage: "Edge TLS & Headers",
     target: "Anycast POP (_headers)",
-    policy: "HSTS 2y · Turnstile-scoped CSP · COOP · CORP · Immutable static cache",
+    policy: "HSTS 2y · Strict CSP · COOP · CORP · Immutable static cache",
   },
   {
     stage: "Static App + MDX",
@@ -77,9 +77,9 @@ const EDGE_PIPELINE_STAGES = [
     policy: "Self-hosted Geist fonts · MDX case studies · Zero third-party trackers",
   },
   {
-    stage: "POST /api/contact",
-    target: "Cloudflare V8 Isolate",
-    policy: "Origin + Sec-Fetch-Site → 10 KB cap → Turnstile → cloudflare:email",
+    stage: "Direct Contact Routing",
+    target: "Cloudflare Email Routing",
+    policy: "contact@vedpatel.ca · Zero backend endpoints · Zero runtime secrets",
   },
 ];
 

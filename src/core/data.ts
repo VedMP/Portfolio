@@ -8,7 +8,7 @@
  * - Smart Document Assistant (IBM Capstone — 1000-char chunks, 100-char overlap)
  * - Polyglot Tutor (HackHive 2026 — 18 languages, 36-hour sprint)
  * - Electronic Arts Software Engineering Job Simulation (Forage, Oct 2025 — C++, UML, Memory Optimization)
- * - vedpatel.ca Edge Architecture (Next.js 16 Static Export + Cloudflare Pages V8 Functions + Turnstile + cloudflare:email)
+ * - vedpatel.ca Edge Architecture (Next.js 16 Static Export + MDX + Cloudflare Pages CDN + Email Routing)
  * - IBM Generative AI Engineering Professional Certificate (Coursera / IBM, 2026)
  */
 
@@ -38,7 +38,7 @@ export const PERSONAL_INFO = {
   availability:
     "2027 New-Grad AI / ML & Software Engineering · Starting April / May 2027",
   graduation: "April 2027",
-  email: "vedmpatel2005@gmail.com",
+  email: "contact@vedpatel.ca",
   phone: "+1 (647) 771-7973",
   resumePath: "/Ved_Patel_Resume.pdf",
   transcriptPath: "/Ved_Patel_Transcript.pdf",
@@ -415,75 +415,71 @@ private:
     number: "05",
     year: "2026",
     title: "vedpatel.ca Edge Architecture",
-    subtitle: "Cloudflare Pages · Next.js 16 Static Export, Turnstile & cloudflare:email",
+    subtitle: "Cloudflare Pages · Next.js 16 Static Export, MDX & Email Routing",
     context:
-      "Production personal engineering site engineered for fast global delivery, fail-closed edge contact delivery, strict browser security policies, and MDX technical case studies.",
+      "Production personal engineering site engineered for fast global delivery, zero backend attack surface, strict browser security policies, and MDX technical case studies.",
     problem:
-      "Typical student portfolios ship bloated client bundles, unhardened headers, and broken or leaky contact forms that either drop messages silently or rely on third-party email SaaS keys.",
+      "Typical student portfolios ship bloated client bundles, unhardened headers, and fragile third-party form widgets or backend endpoints that add maintenance overhead and leak recruiter data.",
     solution:
-      "Built a statically exported Next.js 16 + React 19 + MDX application deployed on Cloudflare Pages with a fail-closed V8 Edge Function (/api/contact) enforcing Turnstile hostname-pinned verification and native Cloudflare send_email (cloudflare:email) delivery, hardened CSP/HSTS/COOP/CORP headers, and an ATS print resume stylesheet.",
+      "Built a pure static Next.js 16 + React 19 + MDX application deployed on Cloudflare Pages global edge CDN with strict CSP/HSTS/COOP/CORP headers, immutable static asset caching, Cloudflare Email Routing (contact@vedpatel.ca), self-hosted typography, and an ATS print resume stylesheet.",
     architecture: {
       pipeline: [
         "Next.js 16 static export (output: export) + @next/mdx case studies with React Compiler",
         "Self-hosted Geist typography bundled cleanly under strict font-src 'self' CSP",
-        "Cloudflare Pages global CDN with _headers (HSTS, Turnstile-scoped CSP, immutable /_next/static/*)",
-        "Serverless Cloudflare Edge Function (/functions/api/contact.ts) on V8 isolates",
-        "Strict origin + Sec-Fetch-Site isolation, 10 KB cap, Turnstile siteverify, and native cloudflare:email dispatch",
+        "Cloudflare Pages global CDN with _headers (HSTS, strict CSP, immutable /_next/static/*)",
+        "Edge short-link routing via Cloudflare Pages _redirects (/resume, /github, /linkedin, /thesis)",
+        "Zero-backend contact via Cloudflare Email Routing (contact@vedpatel.ca) with SPF/DKIM/DMARC",
       ],
       keyDecisions: [
-        "Static export + Edge Function achieves near-instant CDN delivery without maintaining an always-on Node server",
-        "Fail-closed Cloudflare Turnstile verification with hostname pinning plus honeypot short-circuit stops automated spam without third-party email keys",
-        "Strict RFC 2822 header CRLF stripping and RFC 2047 subject encoding prevent header injection and preserve international Unicode names",
+        "Pure static export eliminates server cold starts, runtime secrets, and backend attack surface while maximizing edge cache hit rates",
+        "Strict CSP (frame-src 'none', object-src 'none', base-uri 'none') plus HSTS preload harden browser execution without third-party widget bloat",
+        "Cloudflare Email Routing forwards contact@vedpatel.ca natively with zero external email SaaS keys or form trackers",
       ],
-      backendFramework: "Cloudflare V8 Edge Runtime + cloudflare:email",
+      backendFramework: "Pure Static Export · Cloudflare Pages CDN & Email Routing",
     },
     tradeoffs: [
       {
-        decision: "Static export + Cloudflare V8 Edge Function over full SSR",
+        decision: "Pure static export on Cloudflare Pages over SSR or custom API backends",
         rationale:
-          "Zero server maintenance, instant global caching, and isolated serverless intake strictly where dynamic POST handling is needed.",
+          "Zero server maintenance, zero runtime secrets, instant global caching, and minimal security attack surface for portfolio and MDX content.",
         alternativeConsidered:
-          "Always-on SSR server adding cold starts and hosting overhead for static portfolio and MDX content.",
+          "Always-on SSR server or serverless form APIs requiring ongoing key rotation, spam mitigation, and external provider dependencies.",
       },
       {
-        decision: "Native Cloudflare send_email binding + Turnstile over third-party mail SaaS",
+        decision: "Direct Cloudflare-routed email (contact@vedpatel.ca) over embedded web forms",
         rationale:
-          "Eliminates external API keys and third-party egress while pinning destination_address directly in Cloudflare's binding layer.",
+          "Eliminates CAPTCHA friction, third-party form trackers, and silent delivery failures while giving recruiters an immediate mailto and copy workflow.",
         alternativeConsidered:
-          "Third-party transactional email APIs requiring extra API key management and external vendor accounts.",
+          "Third-party form SaaS or custom serverless mail relays requiring CAPTCHA widgets and API credentials.",
       },
     ],
     metrics: [
-      { label: "Delivery", value: "Static + V8", detail: "Cloudflare Edge" },
-      { label: "Intake", value: "Turnstile + Email", detail: "Native cloudflare:email" },
+      { label: "Delivery", value: "Pure Static", detail: "Cloudflare Pages Edge" },
+      { label: "Contact", value: "Email Routing", detail: "contact@vedpatel.ca" },
       { label: "Headers", value: "CSP + HSTS", detail: "COOP / CORP / Nosniff" },
     ],
     codeSnippet: {
-      title: "Fail-Closed Edge Contact Intake (/api/contact)",
+      title: "Next.js 16 Static Export + MDX Configuration (next.config.ts)",
       language: "typescript",
       description:
-        "V8 Edge Function enforcing origin & Fetch Metadata isolation, 10 KB byte caps, honeypot short-circuit, Turnstile hostname verification, and RFC 2822 cloudflare:email dispatch.",
-      code: `import { EmailMessage } from "cloudflare:email";
+        "Turbopack-compatible @next/mdx static export with React Compiler and trailing-slash directory output for Cloudflare Pages.",
+      code: `import type { NextConfig } from "next";
+import createMDX from "@next/mdx";
 
-export async function onRequestPost(context: { request: Request; env?: ContactEnv }) {
-  const { request, env } = context;
-  const origin = request.headers.get("origin");
-  if ((origin && !isOriginAllowed(origin, request.url, env)) || isCrossSiteWithoutAllowedOrigin(request, env)) {
-    return jsonResponse({ success: false, code: "FORBIDDEN_ORIGIN" }, 403, headers);
-  }
+const nextConfig: NextConfig = {
+  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
+  reactCompiler: true,
+  output: "export",
+  trailingSlash: true,
+  poweredByHeader: false,
+  images: { unoptimized: true },
+};
 
-  if (!env?.TURNSTILE_SECRET_KEY?.trim() || typeof env?.CONTACT_EMAIL?.send !== "function") {
-    return jsonResponse({ success: false, code: "SERVICE_UNAVAILABLE" }, 503, headers);
-  }
+const withMDX = createMDX({
+  options: { remarkPlugins: ["remark-gfm"] },
+});
 
-  const verified = await verifyTurnstileToken(token, request, env);
-  if (!verified) {
-    return jsonResponse({ success: false, code: "TURNSTILE_FAILED" }, 403, headers);
-  }
-  const msg = new EmailMessage("contact@vedpatel.ca", "vedmpatel2005@gmail.com", rawMime);
-  await env.CONTACT_EMAIL.send(msg);
-  return jsonResponse({ success: true }, 200, headers);
-}`,
+export default withMDX(nextConfig);`,
     },
     tags: [
       "Next.js 16",
@@ -491,7 +487,7 @@ export async function onRequestPost(context: { request: Request; env?: ContactEn
       "TypeScript",
       "MDX",
       "Cloudflare Pages",
-      "Edge Functions",
+      "Email Routing",
     ],
     category: "Full Stack & Edge",
     githubUrl: "https://github.com/VedMP/Portfolio",
@@ -641,7 +637,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       "Git",
       "GitHub",
       "Cloudflare Pages",
-      "Edge Functions",
+      "Email Routing",
       "UML",
       "Docker",
       "PostgreSQL",

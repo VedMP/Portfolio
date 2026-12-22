@@ -24,15 +24,11 @@
   # Prevents other origins from embedding first-party resources via <img>, fetch, etc.
   Cross-Origin-Resource-Policy: same-origin
 
-  # NOTE: Cross-Origin-Embedder-Policy: require-corp is intentionally omitted because
-  # this site does not require SharedArrayBuffer and require-corp blocks Cloudflare Turnstile's
-  # cross-origin challenge iframe from https://challenges.cloudflare.com.
-
   # ─── Content Security Policy ────────────────────────────────────────────────
   # NOTE: 'unsafe-inline' on script-src is required for Next.js static export hydration scripts
   # and the anti-FOUC theme bootstrap script. Compensated by object-src 'none', base-uri 'none',
-  # frame-ancestors 'none', form-action 'self', and explicit Turnstile frame-src scoping.
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  # frame-src 'none', frame-ancestors 'none', and form-action 'self'.
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; frame-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
   # ─── Permissions Policy ─────────────────────────────────────────────────────
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), ambient-light-sensor=(), interest-cohort=()

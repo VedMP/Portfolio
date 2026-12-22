@@ -1,19 +1,7 @@
 {
-  // Cloudflare Pages configuration for https://vedpatel.ca
+  // Cloudflare Pages static configuration for https://vedpatel.ca
   // NOTE: "name" must match your exact project name in Cloudflare Workers & Pages dashboard.
-  // Run `npx wrangler pages download config` if your dashboard project slug differs.
   "name": "portfolio",
   "compatibility_date": "2026-01-01",
-  "pages_build_output_dir": "out",
-  "send_email": [
-    {
-      "name": "CONTACT_EMAIL",
-      "destination_address": "vedmpatel2005@gmail.com"
-    }
-  ]
-  // Required encrypted secret for Pages Functions (functions/api/contact.ts):
-  //   - TURNSTILE_SECRET_KEY  (set via Cloudflare Settings > Variables and Secrets, or .dev.vars locally)
-  // Build-time Next.js public variable:
-  //   - NEXT_PUBLIC_TURNSTILE_SITE_KEY
-  // Do NOT define secret keys as empty strings inside a "vars" block here.
+  "pages_build_output_dir": "out"
 }

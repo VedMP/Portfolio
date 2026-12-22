@@ -17,7 +17,7 @@ A production-grade, durable personal engineering portfolio built with Next.js 16
 - **Bidirectional Coursework & Evidence Tracer**: Interactive Ontario Tech University transcript table paired with the technical stack matrix to cross-trace university courses, technologies, and applied builds.
 - **ATS-Optimized Printable Resume View (`@media print`)**: Zero-clutter, black-and-white, single-page ATS-formatted resume generated directly on print.
 - **Organic Traffic & Search Engine Discovery**: Full Schema.org JSON-LD microdata (`Person`, `WebSite`, `SoftwareSourceCode`), unique per-route metadata & canonicals, OpenGraph, Twitter Cards, dynamic sitemap.xml, and robots.txt.
-- **Cloudflare Pages Edge Functions**: Serverless edge backend (`/functions/api/contact`) wired to Cloudflare's native `send_email` (`cloudflare:email`) binding (`CONTACT_EMAIL`) and **Cloudflare Turnstile** (`siteverify` with hostname pinning), enforcing strict origin + `Sec-Fetch-Site` isolation, byte-accurate 10 KB body caps, RFC 2822 header CRLF stripping, fail-closed checks, and honeypot short-circuiting without breaking static export (`output: "export"`).
+- **Pure Static Edge Delivery & Email Routing**: Statically exported Next.js 16 application (`output: "export"`) hosted on Cloudflare Pages CDN with `_headers`, `_redirects`, and direct Cloudflare Email Routing via `contact@vedpatel.ca` (zero backend endpoints or runtime secrets).
 - **Engineering Case Studies (MDX)**: Static `@next/mdx` technical monographs with `TechArticle` JSON-LD covering the SEER Lab Honours Thesis, Polyglot Tutor (HackHive 2026), and Smart Document Assistant (IBM watsonx.ai RAG).
 - **High-Contrast & WCAG AAA Accessibility**: Non-destructive contrast, text-scale, and reduced-motion modes, standard CSS scrollbars, post-interaction `:user-invalid` form validation, and zero external motion runtime bloat.
 - **Strict Content Security Policy (CSP)**: Hardened headers with HSTS, COOP, CORP, Nosniff, and granular script allowances.
@@ -29,15 +29,13 @@ A production-grade, durable personal engineering portfolio built with Next.js 16
 
 ```
 Portfolio/
-├── functions/                    # Cloudflare Pages Edge Functions (Backend Scope)
-│   └── api/
-│       └── contact.ts            # Hardened, byte-capped, honeypot-protected contact endpoint
-├── public/                       # Static assets, transcripts, and headers
+├── public/                       # Static assets, transcripts, headers & redirects
 │   ├── projects/                 # Case study graphics
 │   ├── ProfilePhoto.JPG          # Professional profile photo
 │   ├── Ved_Patel_Resume.pdf      # Official resume
 │   ├── Ved_Patel_Transcript.pdf  # Official academic transcript (3.97 GPA)
 │   ├── _headers                  # Strict CSP & security policies
+│   ├── _redirects                # Short links & canonical route aliases
 │   └── humans.txt                # Engineering standards & credits
 ├── src/
 │   ├── app/                      # Next.js 16 App Router (Static Export)
@@ -103,7 +101,7 @@ npm run build
 ## 📬 Contact & Coordinates
 
 - **Domain**: [vedpatel.ca](https://vedpatel.ca)
-- **Email**: [vedmpatel2005@gmail.com](mailto:vedmpatel2005@gmail.com)
+- **Email**: [contact@vedpatel.ca](mailto:contact@vedpatel.ca)
 - **LinkedIn**: [ved-patel-cs](https://www.linkedin.com/in/ved-patel-cs/)
 - **GitHub**: [VedMP](https://github.com/VedMP)
 - **Academic GitHub**: [VedPatel169](https://github.com/VedPatel169)

@@ -95,11 +95,3 @@ export interface SkillGroup {
   description: string;
   skills: string[];
 }
-
-export interface ContactSubmissionPayload {
-  name: string;
-  email: string;
-  message: string;
-  honeypot?: string;
-  turnstileToken?: string;
-}
