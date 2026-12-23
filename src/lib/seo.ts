@@ -9,6 +9,14 @@ import type { CaseStudyMeta } from "@/core/case-studies";
 
 export const SITE_URL = "https://vedpatel.ca";
 
+export const DEFAULT_OG_IMAGE = {
+  url: "/og-image.png",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
+} as const;
+
 export function generatePersonSchema() {
   return {
     "@context": "https://schema.org",

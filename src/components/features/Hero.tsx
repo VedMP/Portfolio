@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * @file Hero.tsx
  * @description Minimal Swiss-editorial hero with a crisp portrait beside the
@@ -7,27 +5,12 @@
  * actions (Resume PDF + copyable contact@vedpatel.ca).
  */
 
-import { useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Copy, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PERSONAL_INFO } from "@/core/data";
-import { useToast } from "@/components/ui/Toast";
+import CopyEmailButton from "@/components/ui/CopyEmailButton";
 
 export default function Hero() {
-  const [copied, setCopied] = useState(false);
-  const { toast } = useToast();
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(PERSONAL_INFO.email);
-      setCopied(true);
-      toast(`Copied ${PERSONAL_INFO.email}`);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast("Could not copy email", "error");
-    }
-  };
-
   return (
     <section
       id="overview"
@@ -74,27 +57,15 @@ export default function Hero() {
           <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
 
-        <button
-          type="button"
-          onClick={copyEmail}
-          aria-label={
-            copied
-              ? "Email copied to clipboard"
-              : `Copy ${PERSONAL_INFO.email} to clipboard`
-          }
+        <CopyEmailButton
+          label={PERSONAL_INFO.email}
+          copiedLabel="Copied!"
+          ariaLabel={`Copy ${PERSONAL_INFO.email} to clipboard`}
+          copiedAriaLabel="Email copied to clipboard"
           className="btn-secondary px-3 sm:px-3.5 py-2 text-xs sm:text-[13px] font-mono whitespace-nowrap shrink-0"
-        >
-          {copied ? (
-            <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
-          ) : (
-            <Copy className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
-          )}
-          <span>{copied ? "Copied!" : PERSONAL_INFO.email}</span>
-        </button>
-
-        <span className="visually-hidden" aria-live="polite">
-          {copied ? "Email address copied to clipboard." : ""}
-        </span>
+          iconClassName="w-3.5 h-3.5 text-muted shrink-0"
+          copiedIconClassName="w-3.5 h-3.5 text-accent shrink-0"
+        />
       </div>
     </section>
   );

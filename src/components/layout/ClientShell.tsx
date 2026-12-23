@@ -1,12 +1,10 @@
-"use client";
-
 /**
  * @file ClientShell.tsx
- * @description Root interactive shell wrapping Navbar, main content landmark,
- * collapsed Contact/Footer band, ToastProvider, and ATS PrintResumeView.
+ * @description Root Server Component shell wrapping Navbar, main content landmark,
+ * collapsed Contact/Footer band, ToastProvider, and zero-JS ATS PrintResumeView.
  */
 
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import PrintResumeView from "@/components/print/PrintResumeView";

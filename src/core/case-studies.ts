@@ -6,8 +6,8 @@
 
 export type CaseStudySlug =
   | "honours-thesis"
-  | "polyglot-tutor"
-  | "smart-document-assistant";
+  | "smart-document-assistant"
+  | "polyglot-tutor";
 
 export interface CaseStudyMetric {
   label: string;
@@ -73,47 +73,8 @@ export const CASE_STUDIES: readonly CaseStudyMeta[] = [
     externalLabel: "SEER Lab (sqrlab.ca)",
   },
   {
-    slug: "polyglot-tutor",
-    number: "02",
-    title: "Polyglot Tutor: Multi-Agent Verification & Provider Failover",
-    subtitle: "HackHive 2026 · 36-Hour Sprint MVP",
-    description:
-      "Architecting an 18-language Flask REST backend with an Abstract Base Class provider layer (OpenAI/Gemini hot-swap) and a two-agent Teacher–TA LangChain verification loop in 36 hours.",
-    publishedAt: "2026-01-25",
-    updatedAt: "2026-12-22",
-    readingTime: "5 min read",
-    category: "Applied AI & Backend Systems",
-    tags: [
-      "Python",
-      "Flask",
-      "LangChain",
-      "OpenAI API",
-      "Gemini API",
-      "Multi-Agent Systems",
-      "REST APIs",
-    ],
-    metrics: [
-      {
-        label: "Languages",
-        value: "18",
-        detail: "Structured lesson pipelines",
-      },
-      {
-        label: "Sprint Window",
-        value: "36 Hours",
-        detail: "HackHive 2026 MVP",
-      },
-      {
-        label: "Verification",
-        value: "2-Agent",
-        detail: "Teacher + TA audit loop",
-      },
-    ],
-    githubUrl: "https://github.com/PolygotTutor/PolyglotTutor/tree/develop",
-  },
-  {
     slug: "smart-document-assistant",
-    number: "03",
+    number: "02",
     title: "Smart Document Assistant: Grounded PDF RAG on IBM watsonx.ai",
     subtitle: "IBM Generative AI Engineering Capstone",
     description:
@@ -150,6 +111,45 @@ export const CASE_STUDIES: readonly CaseStudyMeta[] = [
     ],
     githubUrl:
       "https://github.com/VedMP/IBM-Generative-AI-Engineering-Capstone-Project-Ved-Patel",
+  },
+  {
+    slug: "polyglot-tutor",
+    number: "03",
+    title: "Polyglot Tutor: Multi-Agent Verification & Provider Failover",
+    subtitle: "HackHive 2026 · 36-Hour Sprint MVP",
+    description:
+      "Architecting an 18-language Flask REST backend with an Abstract Base Class provider layer (OpenAI/Gemini hot-swap) and a two-agent Teacher–TA LangChain verification loop in 36 hours.",
+    publishedAt: "2026-01-25",
+    updatedAt: "2026-12-22",
+    readingTime: "5 min read",
+    category: "Applied AI & Backend Systems",
+    tags: [
+      "Python",
+      "Flask",
+      "LangChain",
+      "OpenAI API",
+      "Gemini API",
+      "Multi-Agent Systems",
+      "REST APIs",
+    ],
+    metrics: [
+      {
+        label: "Languages",
+        value: "18",
+        detail: "Structured lesson pipelines",
+      },
+      {
+        label: "Sprint Window",
+        value: "36 Hours",
+        detail: "HackHive 2026 MVP",
+      },
+      {
+        label: "Verification",
+        value: "2-Agent",
+        detail: "Teacher + TA audit loop",
+      },
+    ],
+    githubUrl: "https://github.com/PolygotTutor/PolyglotTutor/tree/develop",
   },
 ] as const;
 

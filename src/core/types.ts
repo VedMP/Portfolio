@@ -4,10 +4,11 @@
  * Strictly aligned with verified academic, research, and project records.
  */
 
+import type { CaseStudySlug } from "./case-studies";
+
 export interface Project {
   id: string;
-  slug: string;
-  caseStudySlug: "honours-thesis" | "polyglot-tutor" | "smart-document-assistant";
+  caseStudySlug: CaseStudySlug;
   number: string;
   year: string;
   title: string;

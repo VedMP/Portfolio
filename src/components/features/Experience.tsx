@@ -7,6 +7,65 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { PERSONAL_INFO, EXPERIENCES, CERTIFICATES } from "@/core/data";
+import type { ExperienceItem } from "@/core/types";
+
+const TRAILING_PERIOD_RE = /\.$/;
+
+function CompactExperienceRow({ item }: { item: ExperienceItem }) {
+  return (
+    <div className="py-3.5 grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-1 sm:gap-8 items-baseline">
+      <div className="font-mono text-xs text-subtle tabular-nums">
+        {item.period}
+      </div>
+      <p className="text-xs sm:text-sm text-muted">
+        <a
+          href={item.institutionUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-foreground hover:text-accent transition-colors"
+        >
+          {item.institution}
+        </a>
+        {" — "}
+        {item.title} ({item.summary.replace(TRAILING_PERIOD_RE, "")}).
+      </p>
+    </div>
+  );
+}
+
+function DetailedExperienceRow({ item }: { item: ExperienceItem }) {
+  return (
+    <article className="py-5 grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-1.5 sm:gap-8 items-baseline">
+      <div className="font-mono text-xs text-subtle tabular-nums">
+        {item.period}
+      </div>
+
+      <div>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <h3 className="text-sm sm:text-[15px] font-semibold text-foreground">
+            {item.title}
+          </h3>
+          <span className="text-subtle" aria-hidden="true">
+            ·
+          </span>
+          <a
+            href={item.institutionUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 text-xs sm:text-sm text-muted hover:text-accent transition-colors"
+          >
+            <span>{item.institution}</span>
+            <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
+          </a>
+        </div>
+
+        <p className="mt-1.5 text-sm text-muted leading-relaxed max-w-[65ch]">
+          {item.summary}
+        </p>
+      </div>
+    </article>
+  );
+}
 
 export default function Experience() {
   return (
@@ -22,59 +81,9 @@ export default function Experience() {
       <div className="border-t border-border divide-y divide-border">
         {EXPERIENCES.map((item) =>
           item.compact ? (
-            <div
-              key={item.id}
-              className="py-3.5 grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-1 sm:gap-8 items-baseline"
-            >
-              <div className="font-mono text-xs text-subtle tabular-nums">
-                {item.period}
-              </div>
-              <p className="text-xs sm:text-sm text-muted">
-                <a
-                  href={item.institutionUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-foreground hover:text-accent transition-colors"
-                >
-                  {item.institution}
-                </a>
-                {" — "}
-                {item.title} ({item.summary.replace(/\.$/, "")}).
-              </p>
-            </div>
+            <CompactExperienceRow key={item.id} item={item} />
           ) : (
-            <article
-              key={item.id}
-              className="py-5 grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-1.5 sm:gap-8 items-baseline"
-            >
-              <div className="font-mono text-xs text-subtle tabular-nums">
-                {item.period}
-              </div>
-
-              <div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h3 className="text-sm sm:text-[15px] font-semibold text-foreground">
-                    {item.title}
-                  </h3>
-                  <span className="text-subtle" aria-hidden="true">
-                    ·
-                  </span>
-                  <a
-                    href={item.institutionUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 text-xs sm:text-sm text-muted hover:text-accent transition-colors"
-                  >
-                    <span>{item.institution}</span>
-                    <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
-                  </a>
-                </div>
-
-                <p className="mt-1.5 text-sm text-muted leading-relaxed max-w-[65ch]">
-                  {item.summary}
-                </p>
-              </div>
-            </article>
+            <DetailedExperienceRow key={item.id} item={item} />
           )
         )}
 

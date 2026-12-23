@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * @file Footer.tsx
  * @description Collapsed Contact + Footer in a single clean borderless band:
@@ -7,26 +5,12 @@
  * and ATS print invocation in a clean borderless band.
  */
 
-import { useState } from "react";
-import { ArrowUpRight, Copy, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PERSONAL_INFO } from "@/core/data";
-import { useToast } from "@/components/ui/Toast";
+import CopyEmailButton from "@/components/ui/CopyEmailButton";
+import PrintResumeButton from "@/components/ui/PrintResumeButton";
 
 export default function Footer() {
-  const [copied, setCopied] = useState(false);
-  const { toast } = useToast();
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(PERSONAL_INFO.email);
-      setCopied(true);
-      toast(`Copied ${PERSONAL_INFO.email}`);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast("Could not copy email", "error");
-    }
-  };
-
   return (
     <footer
       id="contact"
@@ -46,26 +30,15 @@ export default function Footer() {
               >
                 {PERSONAL_INFO.email}
               </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                aria-label={
-                  copied
-                    ? "Email copied to clipboard"
-                    : `Copy ${PERSONAL_INFO.email} to clipboard`
-                }
-                className="inline-flex items-center gap-1 font-mono text-xs text-muted hover:text-foreground transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <Check className="w-3 h-3 text-accent" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-3 h-3" aria-hidden="true" />
-                )}
-                <span>{copied ? "Copied!" : "Copy"}</span>
-              </button>
-              <span className="visually-hidden" aria-live="polite">
-                {copied ? "Email address copied to clipboard." : ""}
-              </span>
+              <CopyEmailButton
+                label="Copy"
+                copiedLabel="Copied!"
+                ariaLabel={`Copy ${PERSONAL_INFO.email} to clipboard`}
+                copiedAriaLabel="Email copied to clipboard"
+                className="inline-flex items-center gap-1 font-mono text-xs text-muted hover:text-foreground transition-colors cursor-pointer touch-manipulation"
+                iconClassName="w-3 h-3"
+                copiedIconClassName="w-3 h-3 text-accent"
+              />
             </div>
           </div>
 
@@ -107,14 +80,7 @@ export default function Footer() {
                 <span>LinkedIn</span>
                 <ArrowUpRight className="w-3 h-3 text-subtle" aria-hidden="true" />
               </a>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="text-muted hover:text-foreground transition-colors cursor-pointer"
-                title="Print ATS-Friendly One-Page Resume"
-              >
-                Print ATS
-              </button>
+              <PrintResumeButton />
             </div>
             <div className="font-mono text-[11px] text-subtle tabular-nums">
               © 2026 {PERSONAL_INFO.name} · {PERSONAL_INFO.shortLocation}

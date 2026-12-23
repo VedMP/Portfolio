@@ -116,6 +116,7 @@ const components: MDXComponents = {
         backgroundColor: "var(--code-bg)",
         color: "var(--code-fg)",
         borderColor: "var(--code-border)",
+        colorScheme: "dark",
       }}
       {...props}
     >

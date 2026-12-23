@@ -24,16 +24,6 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 
   /**
-   * Compress responses with gzip/brotli
-   */
-  compress: true,
-
-  /**
-   * Remove X-Powered-By header for security + minor response size reduction
-   */
-  poweredByHeader: false,
-
-  /**
    * Image Optimization
    * Must be disabled for static export unless using a loader
    */

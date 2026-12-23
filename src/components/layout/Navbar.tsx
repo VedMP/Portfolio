@@ -51,13 +51,19 @@ export default function Navbar() {
 
     if (elements.length === 0) return;
 
+    const intersecting = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0 && visible[0].target.id) {
-          setActiveSection(visible[0].target.id);
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            intersecting.add(entry.target.id);
+          } else {
+            intersecting.delete(entry.target.id);
+          }
+        }
+        const topActive = ids.find((id) => intersecting.has(id));
+        if (topActive) {
+          setActiveSection(topActive);
         }
       },
       { rootMargin: "-15% 0px -65% 0px", threshold: 0.05 }
@@ -66,6 +72,17 @@ export default function Navbar() {
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md no-print">
@@ -89,19 +106,29 @@ export default function Navbar() {
                 pathname === `/${link.id}` ||
                 pathname === `/${link.id}/` ||
                 pathname.startsWith(`/${link.id}/`);
-              return (
+              const className = `text-xs font-medium transition-colors ${
+                isCurrent
+                  ? "text-foreground"
+                  : "text-muted hover:text-foreground"
+              }`;
+              return pathname === "/" ? (
                 <a
                   key={link.id}
-                  href={pathname === "/" ? `#${link.id}` : link.href}
+                  href={`#${link.id}`}
                   aria-current={isCurrent ? "location" : undefined}
-                  className={`text-xs font-medium transition-colors ${
-                    isCurrent
-                      ? "text-foreground"
-                      : "text-muted hover:text-foreground"
-                  }`}
+                  className={className}
                 >
                   {link.name}
                 </a>
+              ) : (
+                <Link
+                  key={link.id}
+                  href={link.href}
+                  aria-current={isCurrent ? "location" : undefined}
+                  className={className}
+                >
+                  {link.name}
+                </Link>
               );
             })}
           </nav>
@@ -111,7 +138,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-subtle transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-subtle transition-colors cursor-pointer touch-manipulation"
                 aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
                 title={isDark ? "Switch to light mode" : "Switch to dark mode"}
               >
@@ -138,9 +165,10 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="sm:hidden p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-subtle cursor-pointer"
+              className="sm:hidden p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-subtle cursor-pointer touch-manipulation"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
               {mobileMenuOpen ? (
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -152,21 +180,33 @@ export default function Navbar() {
         </div>
       </div>
 
-      {mobileMenuOpen && (
+      {mobileMenuOpen ? (
         <nav
+          id="mobile-navigation"
           aria-label="Mobile navigation"
           className="sm:hidden border-t border-border bg-background px-5 py-3 flex flex-col gap-1"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={pathname === "/" ? `#${link.id}` : link.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className="py-2 text-sm font-medium text-muted hover:text-foreground transition-colors"
-            >
-              {link.name}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) =>
+            pathname === "/" ? (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2 text-sm font-medium text-muted hover:text-foreground transition-colors"
+              >
+                {link.name}
+              </a>
+            ) : (
+              <Link
+                key={link.id}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2 text-sm font-medium text-muted hover:text-foreground transition-colors"
+              >
+                {link.name}
+              </Link>
+            )
+          )}
           <a
             href={PERSONAL_INFO.resumePath}
             target="_blank"
@@ -178,7 +218,7 @@ export default function Navbar() {
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
           </a>
         </nav>
-      )}
+      ) : null}
     </header>
   );
 }

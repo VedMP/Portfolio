@@ -15,7 +15,11 @@ import {
   getCaseStudyBySlug,
   type CaseStudySlug,
 } from "@/core/case-studies";
-import { generateTechArticleSchema, SITE_URL } from "@/lib/seo";
+import {
+  DEFAULT_OG_IMAGE,
+  generateTechArticleSchema,
+  SITE_URL,
+} from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -24,9 +28,9 @@ const MDX_LOADERS: Record<
   () => Promise<{ default: React.ComponentType }>
 > = {
   "honours-thesis": () => import("@/content/case-studies/honours-thesis.mdx"),
-  "polyglot-tutor": () => import("@/content/case-studies/polyglot-tutor.mdx"),
   "smart-document-assistant": () =>
     import("@/content/case-studies/smart-document-assistant.mdx"),
+  "polyglot-tutor": () => import("@/content/case-studies/polyglot-tutor.mdx"),
 };
 
 export function generateStaticParams(): Array<{ slug: CaseStudySlug }> {
@@ -64,11 +68,13 @@ export async function generateMetadata({
       tags: study.tags,
       siteName: "Ved Patel",
       locale: "en_CA",
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title: `${study.title} | Ved Patel`,
       description: study.description,
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }

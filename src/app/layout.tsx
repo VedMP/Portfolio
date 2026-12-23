@@ -11,6 +11,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import ClientShell from "@/components/layout/ClientShell";
 import {
+  DEFAULT_OG_IMAGE,
   generatePersonSchema,
   generateWebSiteSchema,
   generateProjectsSchema,
@@ -40,14 +41,6 @@ export const metadata: Metadata = {
   publisher: "Ved Patel",
   alternates: {
     canonical: "https://vedpatel.ca/",
-  },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/icon.png", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
-    shortcut: ["/icon.svg"],
   },
   keywords: [
     "Ved Patel",
@@ -80,21 +73,14 @@ export const metadata: Metadata = {
     type: "profile",
     firstName: "Ved",
     lastName: "Patel",
-    images: [
-      {
-        url: "/ProfilePhoto.JPG",
-        width: 800,
-        height: 800,
-        alt: "Ved Patel",
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description:
       "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.30 GPA). Multi-agent AI, grounded RAG pipelines, and C++ systems.",
-    images: ["/ProfilePhoto.JPG"],
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
@@ -105,26 +91,31 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
+  colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafafa" },
     { media: "(prefers-color-scheme: dark)", color: "#09090b" },
   ],
 };
 
+const PERSON_SCHEMA_JSON = JSON.stringify(generatePersonSchema()).replace(
+  /</g,
+  "\\u003c"
+);
+const WEBSITE_SCHEMA_JSON = JSON.stringify(generateWebSiteSchema()).replace(
+  /</g,
+  "\\u003c"
+);
+const PROJECTS_SCHEMA_JSON = JSON.stringify(generateProjectsSchema()).replace(
+  /</g,
+  "\\u003c"
+);
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const personSchema = generatePersonSchema();
-  const webSiteSchema = generateWebSiteSchema();
-  const projectsSchema = generateProjectsSchema();
-
-  const personSchemaJson = JSON.stringify(personSchema).replace(/</g, "\\u003c");
-  const webSiteSchemaJson = JSON.stringify(webSiteSchema).replace(/</g, "\\u003c");
-  const projectsSchemaJson = JSON.stringify(projectsSchema).replace(/</g, "\\u003c");
-
   return (
     <html
       lang="en"
@@ -132,43 +123,17 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-        <link rel="alternate icon" href="/icon.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/apple-icon.png" />
         <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var stored = localStorage.getItem('theme');
-                  var mql = window.matchMedia('(prefers-color-scheme: dark)');
-                  var useDark = stored === 'dark' || ((!stored || stored === 'system') && mql.matches);
-                  var root = document.documentElement;
-                  if (useDark) {
-                    root.classList.add('dark');
-                    root.classList.remove('light');
-                    root.style.colorScheme = 'dark';
-                  } else {
-                    root.classList.remove('dark');
-                    root.classList.add('light');
-                    root.style.colorScheme = 'light';
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: PERSON_SCHEMA_JSON }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: personSchemaJson }}
+          dangerouslySetInnerHTML={{ __html: WEBSITE_SCHEMA_JSON }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: webSiteSchemaJson }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: projectsSchemaJson }}
+          dangerouslySetInnerHTML={{ __html: PROJECTS_SCHEMA_JSON }}
         />
       </head>
       <body className="font-sans antialiased min-h-screen bg-background text-foreground selection:bg-accent/20 selection:text-foreground">

@@ -1,31 +1,14 @@
-"use client";
-
 /**
  * @file Contact.tsx
  * @description Minimal borderless direct contact section for the standalone /contact/
  * route featuring contact@vedpatel.ca (mailto + one-click copy) and recruiter links.
  */
 
-import { useState } from "react";
-import { Mail, Copy, Check, ArrowUpRight } from "lucide-react";
+import { Mail, ArrowUpRight } from "lucide-react";
 import { PERSONAL_INFO } from "@/core/data";
-import { useToast } from "@/components/ui/Toast";
+import CopyEmailButton from "@/components/ui/CopyEmailButton";
 
 export default function Contact() {
-  const [copied, setCopied] = useState(false);
-  const { toast } = useToast();
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(PERSONAL_INFO.email);
-      setCopied(true);
-      toast(`Copied ${PERSONAL_INFO.email}`);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast("Could not copy email", "error");
-    }
-  };
-
   return (
     <section
       aria-labelledby="contact-heading"
@@ -58,22 +41,13 @@ export default function Contact() {
             <span>Email me</span>
           </a>
 
-          <button
-            type="button"
-            onClick={copyEmail}
+          <CopyEmailButton
+            label="Copy email"
+            copiedLabel="Copied!"
             className="btn-secondary px-4 py-2 text-xs sm:text-[13px] whitespace-nowrap"
-          >
-            {copied ? (
-              <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-            )}
-            <span>{copied ? "Copied!" : "Copy email"}</span>
-          </button>
-
-          <span className="visually-hidden" aria-live="polite">
-            {copied ? "Email address copied to clipboard." : ""}
-          </span>
+            iconClassName="w-3.5 h-3.5 text-muted"
+            copiedIconClassName="w-3.5 h-3.5 text-accent"
+          />
         </div>
       </div>
 

@@ -46,7 +46,6 @@ export const PERSONAL_INFO = {
 export const PROJECTS: Project[] = [
   {
     id: "honours-thesis",
-    slug: "honours-thesis",
     caseStudySlug: "honours-thesis",
     number: "01",
     year: "2026–2027",
@@ -59,7 +58,6 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "smart-document-assistant",
-    slug: "smart-document-assistant",
     caseStudySlug: "smart-document-assistant",
     number: "02",
     year: "2026",
@@ -74,7 +72,6 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "polyglot-tutor",
-    slug: "polyglot-tutor",
     caseStudySlug: "polyglot-tutor",
     number: "03",
     year: "Jan 2026",

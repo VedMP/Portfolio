@@ -40,6 +40,10 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+  color-scheme: light dark;
+}
+
+.light {
   color-scheme: light;
 }
 
@@ -251,20 +255,6 @@
   }
 }
 
-/* Editorial Underline Links */
-.human-link {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--border-strong);
-  text-underline-offset: 3px;
-  transition: text-decoration-color 150ms ease, color 150ms ease;
-}
-
-.human-link:hover {
-  color: var(--foreground);
-  text-decoration-color: var(--accent);
-}
-
 /* Visually hidden utility (accessible to screen readers) */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
@@ -319,8 +309,7 @@
   aside,
   footer,
   .no-print,
-  button,
-  .print-hide {
+  button {
     display: none !important;
   }
 
