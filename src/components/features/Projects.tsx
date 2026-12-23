@@ -25,7 +25,6 @@ function ProjectVisual({ project }: { project: Project }) {
         src={project.image}
         alt={`${project.title} application screenshot`}
         fill
-        priority={project.number === "02"}
         sizes="(max-width: 1024px) 100vw, 580px"
         className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.01]"
       />

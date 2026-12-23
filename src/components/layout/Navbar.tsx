@@ -26,6 +26,7 @@ function useMounted() {
 const NAV_LINKS = [
   { id: "projects", name: "Projects", href: "/#projects" },
   { id: "experience", name: "Experience", href: "/#experience" },
+  { id: "about", name: "About", href: "/#about" },
   { id: "contact", name: "Contact", href: "/#contact" },
 ];
 

@@ -2,12 +2,13 @@
 
 /**
  * @file Hero.tsx
- * @description Minimal Swiss-editorial hero with one heading, one concise two-line
- * summary targeting 2027 New-Grad AI / ML & Software Engineering roles, and two
- * non-wrapping actions (Resume PDF + copyable contact@vedpatel.ca).
+ * @description Minimal Swiss-editorial hero with a crisp portrait beside the
+ * primary heading and two-line 2027 New-Grad summary, plus two non-wrapping
+ * actions (Resume PDF + copyable contact@vedpatel.ca).
  */
 
 import { useState } from "react";
+import Image from "next/image";
 import { ArrowUpRight, Copy, Check } from "lucide-react";
 import { PERSONAL_INFO } from "@/core/data";
 import { useToast } from "@/components/ui/Toast";
@@ -33,20 +34,36 @@ export default function Hero() {
       tabIndex={-1}
       className="pt-2 pb-10 sm:pb-12 border-b border-border scroll-mt-20 focus:outline-none"
     >
-      <h1 className="text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-foreground">
-        {PERSONAL_INFO.name}
-      </h1>
+      <div className="flex items-center sm:items-start gap-4 sm:gap-6">
+        <div className="relative w-24 h-24 sm:w-[112px] sm:h-[112px] shrink-0 overflow-hidden rounded-xl border border-border bg-surface-subtle">
+          <Image
+            src="/ProfilePhoto.JPG"
+            alt={PERSONAL_INFO.name}
+            width={224}
+            height={224}
+            loading="eager"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[50%_35%]"
+          />
+        </div>
 
-      <p className="mt-3 max-w-[60ch] text-[15px] sm:text-base text-muted leading-relaxed">
-        Honours CS student &amp; SEER Lab thesis researcher at Ontario Tech
-        (3.97 / 4.30 GPA), targeting{" "}
-        <span className="text-foreground font-medium">
-          2027 New-Grad AI / ML &amp; Software Engineering
-        </span>{" "}
-        roles.
-      </p>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.75rem] sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-foreground">
+            {PERSONAL_INFO.name}
+          </h1>
 
-      <div className="mt-6 flex items-center gap-2.5">
+          <p className="mt-2 sm:mt-2.5 max-w-[60ch] text-sm sm:text-base text-muted leading-relaxed">
+            Honours CS student &amp; SEER Lab thesis researcher at Ontario Tech
+            (3.97 / 4.30 GPA), targeting{" "}
+            <span className="text-foreground font-medium">
+              2027 New-Grad AI / ML &amp; Software Engineering
+            </span>{" "}
+            roles.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 sm:mt-6 sm:pl-[136px] flex items-center gap-2.5">
         <a
           href={PERSONAL_INFO.resumePath}
           target="_blank"
