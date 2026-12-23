@@ -1,67 +1,24 @@
 /**
  * @file types.ts
- * @description Core TypeScript contracts and schemas for Ved Patel's portfolio.
- * Strictly adheres to verified ground-truth academic and project records.
+ * @description Core TypeScript contracts for Ved Patel's portfolio.
+ * Strictly aligned with verified academic, research, and project records.
  */
-
-export type ProjectCategory = "AI & Systems" | "Systems & C++" | "Full Stack & Edge";
-
-interface ProjectArchitectureSpec {
-  pipeline: string[];
-  keyDecisions: string[];
-  modelsOrEmbeddings?: string[];
-  vectorStore?: string;
-  backendFramework?: string;
-}
-
-interface ProjectTradeoff {
-  decision: string;
-  rationale: string;
-  alternativeConsidered: string;
-}
-
-interface ProjectCodeSnippet {
-  title: string;
-  language: string;
-  code: string;
-  description: string;
-}
-
-interface ProjectMetric {
-  label: string;
-  value: string;
-  detail?: string;
-}
 
 export interface Project {
   id: string;
   slug: string;
+  caseStudySlug: "honours-thesis" | "polyglot-tutor" | "smart-document-assistant";
   number: string;
   year: string;
   title: string;
   subtitle: string;
-  context: string;
-  problem: string;
-  solution: string;
-  architecture: ProjectArchitectureSpec;
+  summary: string;
   tags: string[];
-  category: ProjectCategory;
-  githubUrl?: string;
-  liveUrl?: string;
-  featured: boolean;
-  caseStudySlug?: "honours-thesis" | "polyglot-tutor" | "smart-document-assistant";
+  githubUrl: string;
   image?: string;
-  visualType?:
-    | "image"
-    | "cpp-memory"
-    | "edge-topology"
-    | "multi-agent-comprehension";
-  codeSnippet?: ProjectCodeSnippet;
-  tradeoffs?: ProjectTradeoff[];
-  metrics?: ProjectMetric[];
 }
 
-type ExperienceType = "education" | "research" | "hackathon" | "simulation" | "work";
+export type ExperienceType = "research" | "hackathon" | "simulation";
 
 export interface ExperienceItem {
   id: string;
@@ -69,19 +26,9 @@ export interface ExperienceItem {
   title: string;
   institution: string;
   institutionUrl: string;
-  location: string;
   period: string;
-  highlights: string[];
-  skills: string[];
-  metrics?: string;
-}
-
-export interface CourseItem {
-  code: string;
-  name: string;
-  grade: string;
-  term: string;
-  highlight?: boolean;
+  summary: string;
+  compact?: boolean;
 }
 
 export interface CertificateItem {
@@ -92,6 +39,5 @@ export interface CertificateItem {
 
 export interface SkillGroup {
   name: string;
-  description: string;
   skills: string[];
 }

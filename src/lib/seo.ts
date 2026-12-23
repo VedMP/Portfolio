@@ -19,7 +19,6 @@ export function generatePersonSchema() {
     jobTitle: "2027 New-Grad AI / ML & Software Engineer",
     description: PERSONAL_INFO.subheadline,
     email: PERSONAL_INFO.email,
-    telephone: PERSONAL_INFO.phone,
     alumniOf: {
       "@type": "CollegeOrUniversity",
       name: PERSONAL_INFO.institution,
@@ -73,7 +72,7 @@ export function generateProjectsSchema() {
       item: {
         "@type": "SoftwareSourceCode",
         name: proj.title,
-        description: proj.solution,
+        description: proj.summary,
         ...(proj.githubUrl ? { codeRepository: proj.githubUrl } : {}),
         ...(proj.caseStudySlug
           ? { url: `${SITE_URL}/projects/${proj.caseStudySlug}/` }

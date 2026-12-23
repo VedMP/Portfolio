@@ -27,14 +27,18 @@ export default function PrintResumeView() {
             {PERSONAL_INFO.email}
           </a>
           <span>•</span>
-          <span>{PERSONAL_INFO.phone}</span>
+          <a href="https://vedpatel.ca" className="text-black">
+            vedpatel.ca
+          </a>
         </div>
         <div className="text-xs space-x-2 mt-1">
-          <a href="https://vedpatel.ca" className="text-black">vedpatel.ca</a>
+          <a href={PERSONAL_INFO.socials.github} className="text-black">
+            github.com/VedMP
+          </a>
           <span>•</span>
-          <a href={PERSONAL_INFO.socials.github} className="text-black">github.com/VedMP</a>
-          <span>•</span>
-          <a href={PERSONAL_INFO.socials.linkedin} className="text-black">linkedin.com/in/ved-patel-cs</a>
+          <a href={PERSONAL_INFO.socials.linkedin} className="text-black">
+            linkedin.com/in/ved-patel-cs
+          </a>
         </div>
       </div>
 
@@ -43,25 +47,60 @@ export default function PrintResumeView() {
         <h2 className="text-sm font-bold uppercase tracking-wider border-b border-black pb-0.5 mb-2">
           Education
         </h2>
-        {EXPERIENCES.filter((e) => e.type === "education").map((edu) => (
-          <div key={edu.id} className="text-xs mb-2">
-            <div className="flex justify-between items-baseline font-bold">
-              <span>{edu.institution} — {edu.location}</span>
-              <span>{edu.period}</span>
-            </div>
-            <div className="flex justify-between items-baseline italic">
-              <span>{edu.title}</span>
-              <span className="font-bold not-italic">
-                {PERSONAL_INFO.gpa} GPA ({PERSONAL_INFO.academicStanding})
-              </span>
-            </div>
-            <ul className="list-disc list-inside mt-1 space-y-0.5">
-              {edu.highlights.map((h, i) => (
-                <li key={i}>{h}</li>
-              ))}
-            </ul>
+        <div className="text-xs">
+          <div className="flex justify-between items-baseline font-bold">
+            <span>{PERSONAL_INFO.institution} — Oshawa, ON, Canada</span>
+            <span>Sep 2023 – April 2027 (Expected)</span>
           </div>
-        ))}
+          <div className="flex justify-between items-baseline italic">
+            <span>{PERSONAL_INFO.degree}</span>
+            <span className="font-bold not-italic">
+              {PERSONAL_INFO.gpa} GPA ({PERSONAL_INFO.academicStanding})
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Experience & Research */}
+      <section className="mb-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider border-b border-black pb-0.5 mb-2">
+          Research &amp; Experience
+        </h2>
+        <div className="space-y-2 text-xs">
+          {EXPERIENCES.map((item) => (
+            <div key={item.id}>
+              <div className="flex justify-between items-baseline font-bold">
+                <span>
+                  {item.title} — {item.institution}
+                </span>
+                <span className="font-normal font-mono">{item.period}</span>
+              </div>
+              <p className="mt-0.5">{item.summary}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Selected Projects */}
+      <section className="mb-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider border-b border-black pb-0.5 mb-2">
+          Selected Projects
+        </h2>
+        <div className="space-y-2 text-xs">
+          {PROJECTS.map((proj) => (
+            <div key={proj.id}>
+              <div className="flex justify-between items-baseline font-bold">
+                <span>
+                  {proj.title} | {proj.subtitle}
+                </span>
+                <span className="font-normal font-mono">
+                  {proj.tags.slice(0, 4).join(" · ")} ({proj.year})
+                </span>
+              </div>
+              <p className="mt-0.5">{proj.summary}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Technical Skills */}
@@ -74,33 +113,6 @@ export default function PrintResumeView() {
             <div key={group.name} className="flex">
               <span className="font-bold w-44 shrink-0">{group.name}:</span>
               <span>{group.skills.join(", ")}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Engineering Projects */}
-      <section className="mb-4">
-        <h2 className="text-sm font-bold uppercase tracking-wider border-b border-black pb-0.5 mb-2">
-          Technical Projects &amp; Systems Architecture
-        </h2>
-        <div className="space-y-2.5 text-xs">
-          {PROJECTS.slice(0, 4).map((proj) => (
-            <div key={proj.id}>
-              <div className="flex justify-between items-baseline font-bold">
-                <span>
-                  {proj.title} | {proj.subtitle}
-                </span>
-                <span className="font-normal font-mono">
-                  {proj.tags.slice(0, 4).join(" • ")} ({proj.year})
-                </span>
-              </div>
-              <p className="mt-0.5">{proj.solution}</p>
-              <ul className="list-disc list-inside mt-1 space-y-0.5">
-                {proj.architecture.keyDecisions.slice(0, 2).map((decision, i) => (
-                  <li key={i}>{decision}</li>
-                ))}
-              </ul>
             </div>
           ))}
         </div>

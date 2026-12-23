@@ -3,7 +3,7 @@
 /**
  * @file Toast.tsx
  * @description Lightweight polite aria-live toast notification provider for transient
- * feedback (clipboard copies, vCard downloads, theme switches, and form submissions).
+ * UI feedback such as clipboard copy confirmation.
  */
 
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";

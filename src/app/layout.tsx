@@ -1,14 +1,14 @@
 /**
  * @file layout.tsx
  * @description Root layout for Ved Patel's portfolio.
- * Self-hosts Geist and Geist Mono via next/font/google for strict CSP compatibility (font-src 'self').
+ * Self-hosts Geist and Geist Mono via next/font/google on <html> for strict CSP
+ * compatibility (font-src 'self') and reliable Tailwind CSS v4 @theme variable resolution.
  */
 
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { AccessibilityProvider } from "@/components/providers/AccessibilityProvider";
 import ClientShell from "@/components/layout/ClientShell";
 import {
   generatePersonSchema,
@@ -33,7 +33,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
   description:
-    "Honours Computer Science student & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA, 4× President's List). Seeking 2027 New-Grad AI / ML & Software Engineering roles.",
+    "Honours Computer Science student & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.30 GPA, 4× President's List). Seeking 2027 New-Grad AI / ML & Software Engineering roles.",
   metadataBase: new URL("https://vedpatel.ca"),
   authors: [{ name: "Ved Patel", url: "https://vedpatel.ca" }],
   creator: "Ved Patel",
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description:
-      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA). Multi-agent AI for code comprehension, grounded IBM watsonx.ai RAG, C++ systems, and Cloudflare Edge architecture.",
+      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.30 GPA). Multi-agent AI for code comprehension, grounded IBM watsonx.ai RAG, and C++ systems.",
     url: "https://vedpatel.ca",
     siteName: "Ved Patel",
     locale: "en_CA",
@@ -93,7 +93,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Ved Patel — 2027 New-Grad AI / ML & Software Engineer",
     description:
-      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.3 GPA). Multi-agent AI, grounded RAG pipelines, and C++ systems.",
+      "Honours CS & SEER Lab Honours Thesis researcher at Ontario Tech University (3.97/4.30 GPA). Multi-agent AI, grounded RAG pipelines, and C++ systems.",
     images: ["/ProfilePhoto.JPG"],
   },
   robots: {
@@ -126,7 +126,11 @@ export default function RootLayout({
   const projectsSchemaJson = JSON.stringify(projectsSchema).replace(/</g, "\\u003c");
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="alternate icon" href="/icon.png" type="image/png" />
@@ -149,15 +153,6 @@ export default function RootLayout({
                     root.classList.add('light');
                     root.style.colorScheme = 'light';
                   }
-                  if (localStorage.getItem('a11y-high-contrast') === '1') {
-                    root.setAttribute('data-contrast', 'high');
-                  }
-                  if (localStorage.getItem('a11y-large-text') === '1') {
-                    root.setAttribute('data-text-scale', 'large');
-                  }
-                  if (localStorage.getItem('a11y-reduced-motion') === '1') {
-                    root.setAttribute('data-motion', 'reduced');
-                  }
                 } catch (e) {}
               })();
             `,
@@ -176,9 +171,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: projectsSchemaJson }}
         />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased min-h-screen bg-background text-foreground selection:bg-accent/20 selection:text-foreground`}
-      >
+      <body className="font-sans antialiased min-h-screen bg-background text-foreground selection:bg-accent/20 selection:text-foreground">
         <a
           href="#main-content"
           className="fixed top-4 left-4 z-[100] -translate-y-[200%] rounded-md bg-accent px-3 py-1.5 text-xs font-mono font-medium text-accent-foreground transition-transform focus:translate-y-0"
@@ -191,9 +184,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AccessibilityProvider>
-            <ClientShell>{children}</ClientShell>
-          </AccessibilityProvider>
+          <ClientShell>{children}</ClientShell>
         </ThemeProvider>
       </body>
     </html>

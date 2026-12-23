@@ -8,9 +8,9 @@ import Link from "next/link";
 import Projects from "@/components/features/Projects";
 
 export const metadata: Metadata = {
-  title: "Engineering Case Studies & Systems Builds | Ved Patel",
+  title: "Selected Projects & Engineering Case Studies | Ved Patel",
   description:
-    "Technical case studies and production builds by Ved Patel spanning Honours Thesis multi-agent AI for code comprehension, grounded IBM watsonx.ai RAG, 18-language multi-agent verification, C++ memory layout optimization, and Cloudflare Edge security.",
+    "Technical case studies by Ved Patel covering Multi-Agent AI for Code Comprehension (SEER Lab Honours Thesis), Smart Document Assistant (IBM watsonx.ai RAG), and Polyglot Tutor (HackHive 2026).",
   alternates: {
     canonical: "https://vedpatel.ca/projects/",
   },

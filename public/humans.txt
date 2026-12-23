@@ -13,5 +13,5 @@
   Framework: Next.js 16 (App Router, Turbopack & MDX), React 19
   Styling: Tailwind CSS v4
   Typography: Geist Sans & Geist Mono
-  Edge Host: Cloudflare Pages CDN & Cloudflare Email Routing
+  Host: Cloudflare Pages
   Security: Strict Content Security Policy, HSTS, Nosniff, COOP, CORP

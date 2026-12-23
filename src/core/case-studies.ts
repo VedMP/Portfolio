@@ -1,7 +1,7 @@
 /**
  * @file case-studies.ts
  * @description Strongly typed metadata registry for standalone MDX technical case studies.
- * Shared across static route generation, sitemap.xml, CommandPalette, and TechArticle JSON-LD.
+ * Shared across static route generation, sitemap.xml, and TechArticle JSON-LD.
  */
 
 export type CaseStudySlug =
